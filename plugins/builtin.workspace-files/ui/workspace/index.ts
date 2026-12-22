@@ -1,4 +1,4 @@
-// 工作区文件数据系统插件（`core.workspace-files`）：连接微内核 `WorkspaceFilesService`，驱动无指针 Arena 目录树、LF 归一化读文件与 Git 差异。
+// 工作区文件的数据：经 `WorkspaceFilesService` 取目录树、文件内容（换行统一成 LF）和 Git 差异。
 
 import { FolderTreeIcon } from "lucide-react"
 import type { Context } from "@vantaloom/workbench-kernel"

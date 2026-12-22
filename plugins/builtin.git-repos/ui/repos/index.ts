@@ -1,4 +1,4 @@
-// Git 仓库系统插件（`core.git-repos`）：连接微内核 `GitReposService` 驱动 3 层限深多仓扫描、零分配流式提交图谱与逐文件差异。
+// Git 仓库的数据：经 `GitReposService` 做 3 层限深多仓扫描、零分配流式提交图谱与逐文件差异。
 
 import { GitBranchIcon } from "lucide-react"
 import type { Context } from "@vantaloom/workbench-kernel"

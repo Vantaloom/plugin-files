@@ -1,4 +1,4 @@
-// 机器文件系统系统插件（`core.machine-files`）：连接微内核 `MachineFilesService` 走本机与远端高速磁盘目录枚举。
+// 机器文件的数据：经 `MachineFilesService` 列出本机和别的机器上的文件夹。
 
 import { HardDriveIcon } from "lucide-react"
 import type { Context } from "@vantaloom/workbench-kernel"

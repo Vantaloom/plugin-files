@@ -16,7 +16,7 @@ import { GitReposCore } from "./git-repos-core"
 import type { GitReposRpcClient } from "./proto-mappers"
 
 /**
- * Live `GitReposService` (`core.git-repos`).
+ * Live `GitReposService`.
  * Zero fake/offline repository responses:
  *  - Returns `{ state: "failed", message }` when disconnected or RPC fails
  *  - Routes remote conversations / workspace roots via `X-Vantaloom-Node-Id` with
