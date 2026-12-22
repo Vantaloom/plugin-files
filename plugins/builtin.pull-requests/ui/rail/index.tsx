@@ -5,7 +5,7 @@ import { GitPullRequestArrowIcon } from "lucide-react"
 import { type Context, Seam } from "@vantaloom/workbench-kernel"
 
 import { registerMessages, t } from "@vantaloom/plugin-sdk/shared/i18n"
-import { RailReviewGlyph } from "@vantaloom/plugin-sdk/shared/sidebar-icons"
+import { RailReviewGlyph } from "./rail-glyph"
 
 import { REVIEW_PANEL_SEAM } from "../modules/sidebar-panels/extension-points"
 import { MESSAGES, NS } from "./i18n"
