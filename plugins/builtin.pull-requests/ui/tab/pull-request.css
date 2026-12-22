@@ -1,0 +1,64 @@
+/* 拉取请求标签（builtin.tab-pull-requests）。说明、评论、分析用对话里的 Markdown 组件，这里把它压密一档：
+   正文 13px、段间 6px、上下不留外边距，标题压到 15 / 14 / 13px（标签页里没有那么大的地方给 20px 的标题）。 */
+.vtl-pr-md .vtl-agent-markdown {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.vtl-pr-md .vtl-agent-markdown p {
+  margin: 0 0 6px;
+}
+
+.vtl-pr-md .vtl-agent-markdown :is(h1, h2) {
+  margin: 14px 0 4px;
+  font-size: 15px;
+}
+
+.vtl-pr-md .vtl-agent-markdown h3 {
+  margin: 12px 0 4px;
+  font-size: 14px;
+}
+
+.vtl-pr-md .vtl-agent-markdown :is(h4, h5, h6) {
+  margin: 10px 0 2px;
+  font-size: 13px;
+}
+
+.vtl-pr-md .vtl-agent-markdown :is(ul, ol) {
+  margin: 0 0 6px;
+}
+
+.vtl-pr-md .vtl-agent-markdown li + li {
+  margin-top: 2px;
+}
+
+.vtl-pr-md .vtl-agent-markdown > :first-child,
+.vtl-pr-md .vtl-agent-markdown > :first-child > :first-child {
+  margin-top: 0;
+}
+
+.vtl-pr-md .vtl-agent-markdown > :last-child,
+.vtl-pr-md .vtl-agent-markdown > :last-child > :last-child {
+  margin-bottom: 0;
+}
+
+/* 分析：整段灰一档（和说明区分开）。 */
+.vtl-pr-muted .vtl-agent-markdown,
+.vtl-pr-muted .vtl-agent-markdown :is(p, li) {
+  color: var(--muted-foreground);
+}
+
+/* 审查页（PrDocument variant="page"）：居中一栏、地方够，正文大一号（14px，和对话正文一样），小节标题跟着大一号。 */
+.vtl-pr-page .vtl-pr-md .vtl-agent-markdown {
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.vtl-pr-page .vtl-pr-md .vtl-agent-markdown :is(h1, h2) {
+  font-size: 16px;
+}
+
+.vtl-pr-page .vtl-pr-md .vtl-agent-markdown h3 {
+  font-size: 15px;
+}

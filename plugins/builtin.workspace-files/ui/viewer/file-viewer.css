@@ -1,0 +1,93 @@
+/* 逐行差异的配色：从旧版 packages/ui/src/styles/globals.css 原样搬来（浅色 :root、深色 .dark；:root 写在 .dark 前面）。
+   着色口径与对话里的代码块一致（GitHub）。app/conversation.css 的 .dark 里也有一份深色的同名变量，取值相同。 */
+:root {
+  --vtl-cm-foreground: #1f2328;
+  --vtl-cm-gutter-foreground: #9a9aa3;
+  --vtl-cm-comment: #6e7781;
+  --vtl-cm-keyword: #cf222e;
+  --vtl-cm-number: #0550ae;
+  --vtl-cm-string: #0a3069;
+  --vtl-cm-punctuation: #57606a;
+  --vtl-diff-code-fg: var(--vtl-cm-foreground);
+  --vtl-diff-gutter-fg: var(--vtl-cm-gutter-foreground);
+  --vtl-diff-insert-bg: #e8f5e9;
+  --vtl-diff-insert-fg: #009236;
+  --vtl-diff-delete-bg: #fdebea;
+  --vtl-diff-delete-fg: #d1242f;
+  --vtl-diff-empty-bg: #fafafa;
+  --vtl-diff-empty-hatch: repeating-linear-gradient(
+    135deg,
+    transparent 0,
+    transparent 5px,
+    var(--border) 5px,
+    var(--border) 6px
+  );
+  --vtl-diff-comment: var(--vtl-cm-comment);
+  --vtl-diff-keyword: var(--vtl-cm-keyword);
+  --vtl-diff-number: var(--vtl-cm-number);
+  --vtl-diff-string: var(--vtl-cm-string);
+  --vtl-diff-punctuation: var(--vtl-cm-punctuation);
+}
+
+.dark {
+  --vtl-cm-foreground: #e6edf3;
+  --vtl-cm-gutter-foreground: #6e6e78;
+  --vtl-cm-comment: #8b949e;
+  --vtl-cm-keyword: #ff7b72;
+  --vtl-cm-number: #79c0ff;
+  --vtl-cm-string: #a5d6ff;
+  --vtl-cm-punctuation: #b1bac4;
+  --vtl-diff-code-fg: var(--vtl-cm-foreground);
+  --vtl-diff-gutter-fg: var(--vtl-cm-gutter-foreground);
+  --vtl-diff-insert-bg: rgba(46, 160, 67, 0.18);
+  --vtl-diff-insert-fg: #3fb950;
+  --vtl-diff-delete-bg: rgba(248, 81, 73, 0.18);
+  --vtl-diff-delete-fg: #ff7b72;
+  --vtl-diff-empty-bg: rgba(255, 255, 255, 0.015);
+  --vtl-diff-empty-hatch: repeating-linear-gradient(
+    135deg,
+    transparent 0,
+    transparent 5px,
+    var(--border) 5px,
+    var(--border) 6px
+  );
+  --vtl-diff-comment: var(--vtl-cm-comment);
+  --vtl-diff-keyword: var(--vtl-cm-keyword);
+  --vtl-diff-number: var(--vtl-cm-number);
+  --vtl-diff-string: var(--vtl-cm-string);
+  --vtl-diff-punctuation: var(--vtl-cm-punctuation);
+}
+
+/* 代码视图（code-view.tsx）的着色：和对话里的代码块同一套（plugins/conversation-flow/styles/markdown.css 的
+   .vtl-md-code 那几条，GitHub 口径、浅色默认深色覆盖，变量 --hl-* 在 app/conversation.css）。 */
+.vtl-file-code .hl-comment,
+.vtl-file-code .hl-meta { color: var(--hl-comment); }
+.vtl-file-code .hl-keyword { color: var(--hl-keyword); }
+.vtl-file-code .hl-string,
+.vtl-file-code .hl-link { color: var(--hl-string); }
+.vtl-file-code .hl-constant,
+.vtl-file-code .hl-mono { color: var(--hl-constant); }
+.vtl-file-code .hl-type { color: var(--hl-type, var(--hl-constant)); }
+.vtl-file-code .hl-function,
+.vtl-file-code .hl-attr { color: var(--hl-function); }
+.vtl-file-code .hl-tag,
+.vtl-file-code .hl-quote,
+.vtl-file-code .hl-inserted { color: var(--hl-green); }
+.vtl-file-code .hl-deleted { color: var(--hl-red); }
+.vtl-file-code .hl-marker { color: var(--hl-orange); }
+.vtl-file-code .hl-heading { color: var(--hl-constant); }
+
+/* 行号栏：宽度按行数的位数，指着的那一行行号变成前景色。 */
+.vtl-file-code-gutter {
+  width: var(--vtl-file-gutter, 6ch);
+}
+.vtl-file-code-line:hover .vtl-file-code-gutter {
+  color: var(--foreground);
+}
+
+/* 「搜索这个文件」的高亮（::highlight）写在 search.ts 里由脚本注入：Turbopack 的 CSS 解析器（Lightning CSS）还不认这个伪元素。 */
+
+/* 文件引用带行号点开（L68）：跳到的那一行标出来。 */
+.vtl-file-code-line[data-focused] {
+  background: var(--selection);
+}

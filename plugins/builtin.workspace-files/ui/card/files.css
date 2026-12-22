@@ -1,0 +1,33 @@
+/* 右侧卡片「文件」（builtin.companion-files）。从旧版 packages/ui/src/styles/globals.css 原样搬来（文件树展开动画）。 */
+
+/* 文件树展开：子级容器一次性 grid-rows 0fr→1fr 高度展开（200ms）。折叠即时
+   卸载、不做退场——子级行保持挂载会污染按 DOM 行序计算的框选/区间选择。
+   内层只在动画进行中 overflow:hidden（keyframes 里非可动画属性只在动画期间
+   生效），结束后恢复，避免永久裁掉行外沿的拖放指示线。 */
+@keyframes vtl-tree-children-in {
+  from {
+    grid-template-rows: 0fr;
+  }
+
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+
+@keyframes vtl-tree-children-clip {
+  from,
+  to {
+    overflow: hidden;
+  }
+}
+
+.vtl-tree-children {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: vtl-tree-children-in var(--motion-duration-enter) var(--motion-ease-smooth-out);
+}
+
+.vtl-tree-children > * {
+  min-height: 0;
+  animation: vtl-tree-children-clip var(--motion-duration-enter) linear;
+}

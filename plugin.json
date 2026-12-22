@@ -1,0 +1,22 @@
+{
+  "id": "official.files",
+  "kind": "suite",
+  "name": "文件与 Git",
+  "version": "3.3.0",
+  "api": "1.1",
+  "publisher": "Vantaloom",
+  "official": true,
+  "category": "workspace",
+  "summary": "看文件、改动和 Git 仓库",
+  "description": "工作区文件、各台机器上的文件、Git 仓库和拉取请求，各是一个插件，可以单独停用。智能体读写文件的工具也在这里。",
+  "permissions": [
+    "filesystem",
+    "process"
+  ],
+  "plugins": [
+    "builtin.workspace-files",
+    "builtin.machine-files",
+    "builtin.git-repos",
+    "builtin.pull-requests"
+  ]
+}

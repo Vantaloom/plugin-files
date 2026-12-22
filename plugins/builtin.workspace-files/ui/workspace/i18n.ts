@@ -1,0 +1,38 @@
+export const NS = "workspace-files"
+
+export const MESSAGES = {
+  zh: {
+    "plugin.name": "工作区文件",
+    "plugin.summary": "文件树、文件标签和改动对比",
+    "source.uncommitted": "未提交",
+    "source.vsMain": "相对主分支",
+    "source.lastRound": "上一轮",
+    "source.session": "整个会话",
+    "error.disconnected": "后端未连接，无法执行工作区文件操作",
+    "error.createFile": "新建文件失败：{message}",
+    "error.createFolder": "新建文件夹失败：{message}",
+    "error.rename": "重命名失败：{message}",
+    "error.renameConflict": "目标名称「{name}」已存在",
+    "error.remove": "删除文件失败：{message}",
+    "error.move": "移动文件失败：{message}",
+    "error.write": "保存文件失败：{message}",
+    "error.syncRoots": "同步工作区目录失败：{message}",
+  },
+  en: {
+    "plugin.name": "Workspace files",
+    "plugin.summary": "File tree, file tabs and changes",
+    "source.uncommitted": "Uncommitted",
+    "source.vsMain": "vs. main",
+    "source.lastRound": "Last turn",
+    "source.session": "Entire session",
+    "error.disconnected": "Backend is disconnected; workspace file action unavailable",
+    "error.createFile": "Failed to create file: {message}",
+    "error.createFolder": "Failed to create folder: {message}",
+    "error.rename": "Failed to rename: {message}",
+    "error.renameConflict": "Target name \"{name}\" already exists",
+    "error.remove": "Failed to delete entries: {message}",
+    "error.move": "Failed to move entries: {message}",
+    "error.write": "Failed to save file: {message}",
+    "error.syncRoots": "Failed to sync workspace folders: {message}",
+  },
+} as const
