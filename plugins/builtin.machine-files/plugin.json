@@ -6,6 +6,9 @@
   "locked": true,
   "defaultEnabled": true,
   "program": "files",
+  "grants": [
+    "daemon"
+  ],
   "routes": [
     "/vantaloom.plugins.machine_files.v1.MachineFilesService/"
   ],
