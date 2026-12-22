@@ -32,7 +32,7 @@ import {
   useGitValue,
 } from "../modules/git-repos/api"
 import { CodeDiffSkeleton } from "@vantaloom/plugin-sdk/shared/loading-state"
-import { gitTokenRaw } from "@vantaloom/plugin-sdk/shared/prompt-token-parse"
+import { gitTokenRaw } from "@vantaloom/plugin-sdk/plugins/composer/prompt-token-parse"
 import {
   useDragClickGuard,
   useLongPressDrag,

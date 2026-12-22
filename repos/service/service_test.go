@@ -128,9 +128,9 @@ func gitExec(t *testing.T, dir string, args ...string) {
 		Dir:  dir,
 		Env: append(
 			os.Environ(),
-			"GIT_AUTHOR_NAME=Allay",
+			"GIT_AUTHOR_NAME=dev",
 			"GIT_AUTHOR_EMAIL=allay@vantaloom.dev",
-			"GIT_COMMITTER_NAME=Allay",
+			"GIT_COMMITTER_NAME=dev",
 			"GIT_COMMITTER_EMAIL=allay@vantaloom.dev",
 		),
 	})
@@ -200,9 +200,9 @@ func TestDepth3ScanPlainFoldersMergeConflictChaosAndSecurity(t *testing.T) {
 		Dir:  wsRoot,
 		Env: append(
 			os.Environ(),
-			"GIT_AUTHOR_NAME=Allay",
+			"GIT_AUTHOR_NAME=dev",
 			"GIT_AUTHOR_EMAIL=allay@vantaloom.dev",
-			"GIT_COMMITTER_NAME=Allay",
+			"GIT_COMMITTER_NAME=dev",
 			"GIT_COMMITTER_EMAIL=allay@vantaloom.dev",
 		),
 	})

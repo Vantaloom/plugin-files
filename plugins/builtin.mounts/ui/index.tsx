@@ -1,0 +1,24 @@
+// 挂载磁盘：「定制与扩展」里的一页，内容还没做，只有页头。
+
+import { HardDriveIcon } from "lucide-react"
+import type { Context } from "@vantaloom/workbench-kernel"
+
+import { SETTINGS_DIALOG_IDS, settingsPagesList, type SettingsPageEntry } from "@vantaloom/plugin-sdk/plugins/settings/extension-points"
+import { registerMessages, t } from "@vantaloom/plugin-sdk/shared/i18n"
+
+import { MESSAGES, NS } from "./i18n"
+
+export const inject = ["ui"]
+
+export function apply(ctx: Context): void {
+  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.mounts"))
+  ctx.ui.contribute<SettingsPageEntry>(settingsPagesList(SETTINGS_DIALOG_IDS.extensions), {
+    id: "mounts",
+    group: "extensions",
+    order: 50,
+    label: t(NS, "plugin.name"),
+    icon: HardDriveIcon,
+    description: "通过 SFTP / FTP 把远端服务器挂成外部磁盘。",
+    mode: "scroll",
+  })
+}

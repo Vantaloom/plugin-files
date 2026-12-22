@@ -46,7 +46,7 @@ import { CodeDiffSkeleton, OverlayLoadingBar, PanelLoadingState } from "@vantalo
 import { MENU_CONTENT_CLASS } from "@vantaloom/plugin-sdk/shared/menu"
 
 import { ChunkedRows } from "@vantaloom/plugin-sdk/shared/chunked-rows"
-import { gitTokenRaw } from "@vantaloom/plugin-sdk/shared/prompt-token-parse"
+import { gitTokenRaw } from "@vantaloom/plugin-sdk/plugins/composer/prompt-token-parse"
 import { layoutCommitGraph, type GraphRow as CommitGraphRow } from "./graph"
 
 /** 历史一行的高度（ROW_CLASS 的 h-7）：按块渲染时没挂上的块按它留位。 */

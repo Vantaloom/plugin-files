@@ -1,0 +1,13 @@
+{
+  "id": "builtin.mounts",
+  "name": "挂载磁盘",
+  "summary": "把远端服务器挂成磁盘",
+  "description": "通过 SFTP / FTP 把远端服务器挂成外部磁盘。目前只有一页说明。",
+  "hasSettings": true,
+  "locked": false,
+  "defaultEnabled": true,
+  "frontend": {
+    "entry": "web/index.mjs",
+    "css": "web/style.css"
+  }
+}

@@ -59,7 +59,7 @@ import { HeaderIconButton } from "@vantaloom/plugin-sdk/plugins/sidebar/api"
 import { PrStatusIcon } from "@vantaloom/plugin-sdk/shared/pr-status"
 import { PanelLoadingState } from "@vantaloom/plugin-sdk/shared/loading-state"
 import { MENU_CONTENT_CLASS, MenuValue } from "@vantaloom/plugin-sdk/shared/menu"
-import { gitTokenRaw } from "@vantaloom/plugin-sdk/shared/prompt-token-parse"
+import { gitTokenRaw } from "@vantaloom/plugin-sdk/plugins/composer/prompt-token-parse"
 import type { WorkbenchDragPayload } from "@vantaloom/plugin-sdk/plugins/drag-drop/api"
 
 import { CommitDetailView, HistoryView } from "./history"

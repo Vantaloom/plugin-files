@@ -4,7 +4,7 @@
 
 import type { PromptCommandItem } from "@vantaloom/plugin-sdk/plugins/composer/api"
 import type { WorkspaceFilesService, WorkspaceRoot } from "../modules/workspace-files/api"
-import { fileTokenRaw } from "@vantaloom/plugin-sdk/shared/prompt-token-parse"
+import { fileTokenRaw } from "@vantaloom/plugin-sdk/plugins/composer/prompt-token-parse"
 import { t } from "@vantaloom/plugin-sdk/shared/i18n"
 
 import { NS } from "./i18n"

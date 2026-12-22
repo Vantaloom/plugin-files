@@ -45,7 +45,7 @@ import { PanelLoadingState } from "@vantaloom/plugin-sdk/shared/loading-state"
 import { MENU_CONTENT_CLASS } from "@vantaloom/plugin-sdk/shared/menu"
 
 import { ChunkedRows } from "@vantaloom/plugin-sdk/shared/chunked-rows"
-import { gitTokenRaw } from "@vantaloom/plugin-sdk/shared/prompt-token-parse"
+import { gitTokenRaw } from "@vantaloom/plugin-sdk/plugins/composer/prompt-token-parse"
 import {
   FileChangeRow,
   GIT_DRAGGING_INSET_CLASS,

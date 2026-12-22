@@ -13,10 +13,14 @@
     "filesystem",
     "process"
   ],
+  "requires": {
+    "official.conversations": "3.2.0"
+  },
   "plugins": [
     "builtin.workspace-files",
     "builtin.machine-files",
     "builtin.git-repos",
-    "builtin.pull-requests"
+    "builtin.pull-requests",
+    "builtin.mounts"
   ]
 }
