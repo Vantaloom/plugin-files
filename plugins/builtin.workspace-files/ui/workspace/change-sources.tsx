@@ -8,7 +8,7 @@ import { GitBranchIcon, GitCommitHorizontalIcon, MessageSquareDotIcon, MessagesS
 
 import { useConversationEvents } from "@vantaloom/plugin-sdk/plugins/conversation-data/api"
 import type { AgentConversationFlowEvent } from "@vantaloom/plugin-sdk/plugins/conversation-flow/api"
-import { diffLines, toUnifiedDiff } from "@vantaloom/plugin-sdk/shared/line-diff"
+import { diffLines, toUnifiedDiff } from "../line-diff"
 
 import { type FileChange, type FileDiff, useWorkspaceFiles, useWorkspaceFilesValue, type WorkspaceRoot } from "../modules/workspace-files/api"
 import type { FileChangeSourceArgs, FileChangeSourceEntry, FileDiffArgs } from "../modules/workspace-files/extension-points"

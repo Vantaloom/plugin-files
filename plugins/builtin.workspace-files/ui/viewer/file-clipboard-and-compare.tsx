@@ -3,7 +3,7 @@ import * as React from "react"
 import type { FileContent } from "../modules/workspace-files/api"
 import { EmptyState } from "@vantaloom/plugin-sdk/shared/empty-state"
 import { t, useT } from "@vantaloom/plugin-sdk/shared/i18n"
-import { diffLines } from "@vantaloom/plugin-sdk/shared/line-diff"
+import { diffLines } from "../line-diff"
 import { ImageViewer } from "@vantaloom/plugin-sdk/shared/media/image-viewer"
 
 import type { DiffTabViewerView } from "./diff/diff-types"
