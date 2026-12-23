@@ -12,6 +12,9 @@
   },
   "locked": false,
   "defaultEnabled": true,
+  "inject": [
+    "workspaceFiles"
+  ],
   "frontend": {
     "entry": "web/index.mjs",
     "css": "web/style.css"

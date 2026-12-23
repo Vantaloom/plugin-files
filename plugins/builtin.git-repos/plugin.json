@@ -12,6 +12,9 @@
   },
   "locked": false,
   "defaultEnabled": true,
+  "inject": [
+    "workspaceFiles"
+  ],
   "program": "files",
   "routes": [
     "/vantaloom.plugins.git_repos.v1.GitReposService/"
