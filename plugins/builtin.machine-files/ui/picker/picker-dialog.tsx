@@ -333,11 +333,11 @@ function PickerContent({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          <Button className="w-20 shrink-0" disabled={!s.canConfirm} onClick={s.confirm}>
-            {options.okLabel ?? _t("action.open")}
-          </Button>
           <Button variant="outline" className="w-20 shrink-0" onClick={() => onDone(null)}>
             {_t("action.cancel")}
+          </Button>
+          <Button className="w-20 shrink-0" disabled={!s.canConfirm} onClick={s.confirm}>
+            {options.okLabel ?? _t("action.open")}
           </Button>
         </div>
       </div>
