@@ -3,6 +3,13 @@
   "name": "拉取请求",
   "summary": "拉取请求的标签页和审查列表",
   "description": "拉取请求的标签页、左轨的审查列表和审查页。拉取请求的数据来源还没有接上，列表目前是空的。",
+  "translations": {
+    "en": {
+      "name": "Pull requests",
+      "summary": "Pull request tabs and the review list",
+      "description": "Pull request tabs, the review list on the left and the review page. There is no source of pull requests yet, so the list is empty for now."
+    }
+  },
   "locked": false,
   "defaultEnabled": true,
   "frontend": {

@@ -2,8 +2,6 @@ export const NS = "workspace-files"
 
 export const MESSAGES = {
   zh: {
-    "plugin.name": "工作区文件",
-    "plugin.summary": "文件树、文件标签和改动对比",
     "source.uncommitted": "未提交",
     "source.uncommittedDesc": "工作区和暂存区相对 HEAD（Git）",
     "source.vsMain": "相对主分支",
@@ -23,8 +21,6 @@ export const MESSAGES = {
     "error.syncRoots": "同步工作区目录失败：{message}",
   },
   en: {
-    "plugin.name": "Workspace files",
-    "plugin.summary": "File tree, file tabs and changes",
     "source.uncommitted": "Uncommitted",
     "source.uncommittedDesc": "Working tree and index compared with HEAD (Git)",
     "source.vsMain": "vs. main",

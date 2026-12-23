@@ -32,7 +32,7 @@ import { registerMessages } from "@vantaloom/plugin-sdk/shared/i18n"
 export const inject = ["shell", "ui", "tabs", "conversations", "workspaceFiles"]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.workspace-files"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   ctx.effect(() => () => clearRevealRequest(), "companion-files.reveal")
   ctx.ui.defineSeam(FILES_PANEL_SEAM, FilesCompanionPanel)
 

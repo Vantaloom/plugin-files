@@ -2,8 +2,6 @@ export const NS = "git-repos"
 
 export const MESSAGES = {
   zh: {
-    "plugin.name": "Git",
-    "plugin.summary": "找仓库，看改动、提交和分支",
     "status.added": "新加的文件",
     "status.modified": "改了",
     "status.deleted": "删掉了",
@@ -17,8 +15,6 @@ export const MESSAGES = {
     "error.loadCommits": "加载 Git 提交历史失败：{message}",
   },
   en: {
-    "plugin.name": "Git",
-    "plugin.summary": "Repositories, changes, history and branches",
     "status.added": "Added",
     "status.modified": "Modified",
     "status.deleted": "Deleted",

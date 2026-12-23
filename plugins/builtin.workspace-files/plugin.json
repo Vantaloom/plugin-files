@@ -3,6 +3,13 @@
   "name": "工作区文件",
   "summary": "文件树、文件标签和改动对比",
   "description": "会话工作文件夹里的文件：右侧的文件树、文件标签和改动标签，输入框上选机器和文件夹的地方，会话产物的预览。智能体读写和搜索文件的工具也由它提供。",
+  "translations": {
+    "en": {
+      "name": "Workspace files",
+      "summary": "File tree, file tabs and changes",
+      "description": "The files in the working folder of a conversation: the file tree on the right, file and change tabs, choosing the machine and folder above the composer, and previews of what a conversation made. The tools agents read, write and search files with come from it too."
+    }
+  },
   "locked": false,
   "defaultEnabled": true,
   "program": "files",

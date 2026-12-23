@@ -14,7 +14,7 @@ import { ReviewInnerPanel } from "./review-panel"
 export const inject = ["shell", "ui", "pullRequests"]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.pull-requests"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   ctx.ui.defineSeam(REVIEW_PANEL_SEAM, ReviewInnerPanel)
   ctx.shell.registerRailItem({
     id: "review",

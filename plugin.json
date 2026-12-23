@@ -9,6 +9,13 @@
   "category": "workspace",
   "summary": "看文件、改动和 Git 仓库",
   "description": "工作区文件、各台机器上的文件、Git 仓库和拉取请求，各是一个插件，可以单独停用。智能体读写文件的工具也在这里。",
+  "translations": {
+    "en": {
+      "name": "Files and Git",
+      "summary": "Files, changes and Git repositories",
+      "description": "Workspace files, the files of every machine, Git repositories and pull requests, each a plugin that can be turned off on its own. The tools agents read and write files with are here too."
+    }
+  },
   "permissions": [
     "filesystem",
     "process"

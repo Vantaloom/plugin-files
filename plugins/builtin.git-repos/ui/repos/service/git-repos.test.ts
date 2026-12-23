@@ -32,7 +32,7 @@ import { GitRepoQueryCache } from "./repo-query-cache"
 import { computeWorkspaceGitSignature, scanConversationGitNodes } from "./workspace-git-scanner"
 
 test("GIT_STATUS_LETTER, GIT_OPERATION_LABEL & mapStatus: dynamic locale resolution and zero fake 'main' defaultBranch", () => {
-  const unreg = registerMessages(NS, MESSAGES, "builtin.git-repos")
+  const unreg = registerMessages(NS, MESSAGES)
   try {
     setLocale("zh")
     assert.equal(GIT_STATUS_LETTER.added.label, MESSAGES.zh["status.added"])

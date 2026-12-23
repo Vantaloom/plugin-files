@@ -55,7 +55,7 @@ export const fileTabs = {
       trigger: "at",
       search: (query, { conversationId }) => searchWorkspaceFiles(ctx.workspaceFiles, conversationId, query),
     })
-    ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.workspace-files"))
+    ctx.effect(() => registerMessages(NS, MESSAGES))
     ctx.on("backend/account-switched", () => clearFilePanelStore())
     ctx.ui.contribute<FileVersionSourceEntry>(FILE_VERSION_SOURCES, agentHistoryVersions(ctx))
     for (const previewer of BUILTIN_PREVIEWERS) ctx.ui.contribute<FilePreviewerEntry>(FILE_PREVIEWERS, previewer)
@@ -92,7 +92,7 @@ let focusNonce = 0
 export const changesTabs = {
   inject: ["ui", "shell", "tabs", "workspaceFiles", "conversations"],
   apply(ctx: Context) {
-    ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.workspace-files"))
+    ctx.effect(() => registerMessages(NS, MESSAGES))
     ctx.tabs.registerKind({
       id: "changes",
       title: () => t(NS, "changes.title"),

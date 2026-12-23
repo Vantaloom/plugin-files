@@ -3,6 +3,13 @@
   "name": "挂载磁盘",
   "summary": "把远端服务器挂成磁盘",
   "description": "通过 SFTP / FTP 把远端服务器挂成外部磁盘。目前只有一页说明。",
+  "translations": {
+    "en": {
+      "name": "Mounts",
+      "summary": "Mounts remote servers as drives",
+      "description": "Mounts remote servers as external drives over SFTP or FTP. For now there is only a page about it."
+    }
+  },
   "hasSettings": true,
   "locked": false,
   "defaultEnabled": true,

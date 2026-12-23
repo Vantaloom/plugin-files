@@ -13,6 +13,6 @@ export const inject = ["backend"]
 export const provides = [MACHINE_FILES_SERVICE]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.machine-files"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   new MachineFilesServiceImpl(ctx)
 }

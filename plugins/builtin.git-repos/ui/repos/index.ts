@@ -13,6 +13,6 @@ export const inject = ["conversations", "workspaceFiles", "backend"]
 export const provides = [GIT_REPOS_SERVICE]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.git-repos"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   new GitReposServiceImpl(ctx)
 }

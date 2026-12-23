@@ -2,8 +2,6 @@ export const NS = "pull-requests"
 
 export const MESSAGES = {
   zh: {
-    "plugin.name": "拉取请求",
-    "plugin.summary": "拉取请求的标签页和审查列表",
     "status.open": "已开启",
     "status.draft": "草稿",
     "status.merged": "已合并",
@@ -17,8 +15,6 @@ export const MESSAGES = {
     "error.unimplementedWrite": "拉取请求变更操作尚未接入（M17）",
   },
   en: {
-    "plugin.name": "Pull requests",
-    "plugin.summary": "Pull request tabs and the review list",
     "status.open": "Open",
     "status.draft": "Draft",
     "status.merged": "Merged",

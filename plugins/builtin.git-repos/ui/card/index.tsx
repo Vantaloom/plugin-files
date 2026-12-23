@@ -17,7 +17,7 @@ import { NS } from "./i18n"
 export const inject = ["shell", "ui", "tabs", "gitRepos", "conversations"]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.git-repos"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   ctx.ui.defineSeam(GIT_PANEL_SEAM, GitCompanionPanel)
   ctx.shell.registerCompanionItem({
     id: "git",

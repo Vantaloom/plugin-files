@@ -145,7 +145,7 @@ function BranchHeaderChip({ branch }: { branch: string | undefined }) {
 export const inject = ["ui"]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.git-repos"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   ctx.ui.contributeSlot<ConversationPaneProps>(CONVERSATION_SLOTS.headerMeta, {
     id: "pull-requests",
     order: 10,

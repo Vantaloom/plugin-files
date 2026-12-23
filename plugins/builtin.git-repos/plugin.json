@@ -3,6 +3,13 @@
   "name": "Git",
   "summary": "找仓库，看改动、提交和分支",
   "description": "查找机器上的 Git 仓库，读取工作区改动、提交记录、差异和分支。只读，不会改动仓库。需要机器上装有 Git。",
+  "translations": {
+    "en": {
+      "name": "Git",
+      "summary": "Repositories, changes, history and branches",
+      "description": "Finds the Git repositories on a machine and reads changes, history, diffs and branches. Read-only: it never changes a repository. Git must be installed on the machine."
+    }
+  },
   "locked": false,
   "defaultEnabled": true,
   "program": "files",

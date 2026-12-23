@@ -153,7 +153,7 @@ function msg(key: keyof typeof MESSAGES.zh): string {
 export const inject = ["ui", "workspaceFiles", "conversations"]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.workspace-files"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   ctx.ui.contributeSlot<ComposerSlotContext>(CONVERSATION_SLOTS.composerContextBar, {
     id: "hosts-folders",
     order: 10,

@@ -30,7 +30,7 @@ function ReviewAwareTitle({ Original, props }: { Original: React.ComponentType<C
 export const inject = ["ui", "shell", "pullRequests", "conversations"]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.pull-requests"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   ctx.effect(() => () => clearReviewStore(), "review-view.store")
   ctx.on("backend/account-switched", () => clearReviewStore())
   ctx.ui.contribute<StageViewEntry>(STAGE_VIEWS, {

@@ -19,7 +19,7 @@ import { NS, MESSAGES } from "./i18n"
 export const inject = ["ui", "shell", "tabs", "pullRequests", "workspaceFiles"]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.pull-requests"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   const numberOf = (params?: Readonly<Record<string, unknown>>) =>
     typeof params?.number === "number" ? params.number : undefined
   ctx.tabs.registerKind({

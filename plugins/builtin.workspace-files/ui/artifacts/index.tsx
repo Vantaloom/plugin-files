@@ -14,7 +14,7 @@ import { MESSAGES, NS } from "./i18n"
 export const inject = ["ui", "tabs", "conversations", "machineFiles"]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.workspace-files"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   ctx.tabs.registerKind({
     id: "artifact",
     title: () => t(NS, "kind.artifact"),

@@ -16,7 +16,7 @@ export const inject = ["ui", "machineFiles"]
 export const provides = [FILE_PICKER_SERVICE]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.machine-files"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   const service = new FilePickerServiceImpl(ctx)
   ctx.ui.contributeSlot(SHELL_SLOTS.stageOverlay, { id: "file-picker.dialog", render: () => <FilePickerHost service={service} /> })
 }

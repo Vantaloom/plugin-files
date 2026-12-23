@@ -2,8 +2,6 @@ export const NS = "machine-files"
 
 export const MESSAGES = {
   zh: {
-    "plugin.name": "机器文件",
-    "plugin.summary": "浏览各台机器上的文件，选文件和文件夹",
     "drive.local": "本地磁盘 ({drive})",
     "size.bytes": "{n} 字节",
     "place.thisPc": "此电脑",
@@ -16,8 +14,6 @@ export const MESSAGES = {
     "error.renameConflict": "目标名称「{name}」已存在",
   },
   en: {
-    "plugin.name": "Machine files",
-    "plugin.summary": "Browse files on any machine, pick files and folders",
     "drive.local": "Local Disk ({drive})",
     "size.bytes": "{n} bytes",
     "place.thisPc": "This PC",

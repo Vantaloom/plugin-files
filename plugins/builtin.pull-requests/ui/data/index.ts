@@ -10,6 +10,6 @@ export const inject = ["shell", "workspaceFiles"]
 export const provides = [PULL_REQUESTS_SERVICE]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.pull-requests"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   new UnimplementedPullRequestsService(ctx)
 }

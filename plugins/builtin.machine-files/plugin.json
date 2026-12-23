@@ -3,6 +3,13 @@
   "name": "机器文件",
   "summary": "浏览各台机器上的文件，选文件和文件夹",
   "description": "浏览和读取本机与已连接机器上的文件，新建文件夹、重命名、收藏常用位置，或用系统默认程序打开。选文件和文件夹的窗口也由它提供。",
+  "translations": {
+    "en": {
+      "name": "Machine files",
+      "summary": "Browse files on any machine, pick files and folders",
+      "description": "Browses and reads files on this and connected machines, creates folders, renames, keeps favourite places and opens files with the default program. The window for picking files and folders comes from it too."
+    }
+  },
   "locked": true,
   "defaultEnabled": true,
   "program": "files",

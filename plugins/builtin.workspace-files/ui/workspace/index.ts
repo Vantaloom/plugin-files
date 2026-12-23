@@ -15,7 +15,7 @@ export const inject = ["shell", "ui", "backend"]
 export const provides = [WORKSPACE_FILES_SERVICE]
 
 export function apply(ctx: Context): void {
-  ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.workspace-files"))
+  ctx.effect(() => registerMessages(NS, MESSAGES))
   new WorkspaceFilesServiceImpl(ctx)
   for (const source of BUILTIN_CHANGE_SOURCES) ctx.ui.contribute<FileChangeSourceEntry>(FILE_CHANGE_SOURCES, source)
 }
