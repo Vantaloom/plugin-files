@@ -22,7 +22,6 @@ export function apply(ctx: Context): void {
   ctx.shell.registerCompanionItem({
     id: "git",
     label: "Git",
-    i18nNs: NS,
     order: 40,
     icon: ({ active }) => <CompanionGitGlyph active={active} />,
     panel: () => <Seam id={GIT_PANEL_SEAM} />,

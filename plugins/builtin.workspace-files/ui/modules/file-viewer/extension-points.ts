@@ -8,6 +8,7 @@
 // id 一律从这里引用——拼错的 id 不会报编译错误，只会让那个扩展静默失效。
 
 import type * as React from "react"
+import type { LabelText } from "@vantaloom/workbench-kernel"
 
 import type { FileContent, WorkspaceRoot } from "../workspace-files/api"
 
@@ -83,7 +84,7 @@ export interface FileQuickListEntry {
   id: string
   order?: number
   /** 这一组的小标题。 */
-  label: string
+  label: LabelText
   /**
    * 列哪些文件（React hook：每组一个组件，钩子顺序不会乱）。相对工作根的路径，新的 / 要紧的在前；
    * 列多少由它自己定。

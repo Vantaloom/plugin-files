@@ -8,11 +8,12 @@ import { GitBranchIcon, GitCommitHorizontalIcon, MessageSquareDotIcon, MessagesS
 
 import { useConversationEvents } from "@vantaloom/plugin-sdk/plugins/conversation-data/api"
 import type { AgentConversationFlowEvent } from "@vantaloom/plugin-sdk/plugins/conversation-flow/api"
+import { t } from "@vantaloom/plugin-sdk/shared/i18n"
 import { diffLines, toUnifiedDiff } from "../line-diff"
 
 import { type FileChange, type FileDiff, useWorkspaceFiles, useWorkspaceFilesValue, type WorkspaceRoot } from "../modules/workspace-files/api"
 import type { FileChangeSourceArgs, FileChangeSourceEntry, FileDiffArgs } from "../modules/workspace-files/extension-points"
-import { MESSAGES } from "./i18n"
+import { NS } from "./i18n"
 
 const EMPTY_CHANGES: readonly FileChange[] = []
 
@@ -155,8 +156,8 @@ export const BUILTIN_CHANGE_SOURCES: FileChangeSourceEntry[] = [
     id: "uncommitted",
     icon: GitCommitHorizontalIcon,
     order: 10,
-    label: MESSAGES.zh["source.uncommitted"],
-    description: "工作区和暂存区相对 HEAD（Git）",
+    label: () => t(NS, "source.uncommitted"),
+    description: () => t(NS, "source.uncommittedDesc"),
     useChanges: useGit("uncommitted"),
     useIsChangesLoading: useGitLoading("uncommitted"),
     useFileDiff: useGitDiff("uncommitted"),
@@ -166,8 +167,8 @@ export const BUILTIN_CHANGE_SOURCES: FileChangeSourceEntry[] = [
     id: "branch",
     icon: GitBranchIcon,
     order: 20,
-    label: MESSAGES.zh["source.vsMain"],
-    description: "当前分支从主分支分出来以后的全部改动（Git）",
+    label: () => t(NS, "source.vsMain"),
+    description: () => t(NS, "source.vsMainDesc"),
     useChanges: useGit("branch"),
     useIsChangesLoading: useGitLoading("branch"),
     useFileDiff: useGitDiff("branch"),
@@ -177,8 +178,8 @@ export const BUILTIN_CHANGE_SOURCES: FileChangeSourceEntry[] = [
     id: "lastRound",
     icon: MessageSquareDotIcon,
     order: 30,
-    label: MESSAGES.zh["source.lastRound"],
-    description: "这个对话最后一轮里 agent 改过的文件",
+    label: () => t(NS, "source.lastRound"),
+    description: () => t(NS, "source.lastRoundDesc"),
     useChanges: useEdits("lastRound"),
     useFileDiff: useEditDiff("lastRound"),
   },
@@ -186,8 +187,8 @@ export const BUILTIN_CHANGE_SOURCES: FileChangeSourceEntry[] = [
     id: "session",
     icon: MessagesSquareIcon,
     order: 40,
-    label: MESSAGES.zh["source.session"],
-    description: "这个对话里 agent 改过的全部文件",
+    label: () => t(NS, "source.session"),
+    description: () => t(NS, "source.sessionDesc"),
     useChanges: useEdits("session"),
     useFileDiff: useEditDiff("session"),
   },

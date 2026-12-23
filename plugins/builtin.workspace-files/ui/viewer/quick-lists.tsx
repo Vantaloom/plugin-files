@@ -5,12 +5,13 @@
 import * as React from "react"
 
 import { useConversationEvents } from "@vantaloom/plugin-sdk/plugins/conversation-data/api"
+import { t } from "@vantaloom/plugin-sdk/shared/i18n"
 import { useWorkspaceFilesValue } from "../modules/workspace-files/api"
 
 import type { FileQuickListArgs, FileQuickListEntry } from "../modules/file-viewer/extension-points"
 import { useRecentFiles } from "./panel-store"
 import { dirName, toRootRelative } from "./parts"
-import { MESSAGES } from "./i18n"
+import { NS } from "./i18n"
 
 const EMPTY: readonly string[] = []
 const RECENT_LIMIT = 12
@@ -49,6 +50,6 @@ function useRecent({ root, conversationId }: FileQuickListArgs): readonly string
 }
 
 export const BUILTIN_QUICK_LISTS: FileQuickListEntry[] = [
-  { id: "siblings", order: 10, label: MESSAGES.zh["sidebar.sameDir"], useFiles: useSiblings },
-  { id: "recent", order: 20, label: MESSAGES.zh["sidebar.recent"], useFiles: useRecent },
+  { id: "siblings", order: 10, label: () => t(NS, "sidebar.sameDir"), useFiles: useSiblings },
+  { id: "recent", order: 20, label: () => t(NS, "sidebar.recent"), useFiles: useRecent },
 ]

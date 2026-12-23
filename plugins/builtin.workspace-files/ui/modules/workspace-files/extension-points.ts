@@ -7,6 +7,7 @@
 // id 一律从这里引用——拼错的 id 不会报编译错误，只会让那个扩展静默失效。
 
 import type * as React from "react"
+import type { LabelText } from "@vantaloom/workbench-kernel"
 
 import type { FileChange, FileContent, FileDiff, FileVersion, WorkspaceRoot } from "./api"
 
@@ -52,11 +53,11 @@ export interface FileChangeSourceEntry {
   id: string
   order?: number
   /** 菜单里的叫法。 */
-  label: string
+  label: LabelText
   /** 菜单里这一项前面的图标。 */
   icon?: React.ComponentType<{ className?: string }>
   /** 一句说明（菜单里悬停时的提示；菜单里不放副标题）。 */
-  description?: string
+  description?: LabelText
   /**
    * 取变更的钩子（React hook：在一个按来源 id 挂载的组件里调，换来源时整个重挂，钩子顺序不会乱）。
    * 路径相对工作根，用 `/` 分隔。

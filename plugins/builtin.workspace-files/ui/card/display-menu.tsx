@@ -48,7 +48,7 @@ export function FilesDisplayMenu() {
     value: source.id,
     label: translateLabel(source.label),
     icon: source.icon,
-    title: source.description,
+    title: source.description && translateLabel(source.description),
   }))
   return (
     <DropdownMenu>

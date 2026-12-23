@@ -6,7 +6,7 @@ import type { Context } from "@vantaloom/workbench-kernel"
 import { CONVERSATION_EVENTS } from "@vantaloom/plugin-sdk/plugins/conversation/extension-points"
 import { type NewTabSectionContext, TABS_SLOTS } from "@vantaloom/plugin-sdk/plugins/tabs/extension-points"
 import { FileTypeIcon } from "@vantaloom/plugin-sdk/shared/file-icons"
-import { registerMessages } from "@vantaloom/plugin-sdk/shared/i18n"
+import { registerMessages, t } from "@vantaloom/plugin-sdk/shared/i18n"
 
 import { ArtifactsSection, artifactTabTitle, ArtifactTabView } from "./artifact-views"
 import { MESSAGES, NS } from "./i18n"
@@ -17,8 +17,7 @@ export function apply(ctx: Context): void {
   ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.workspace-files"))
   ctx.tabs.registerKind({
     id: "artifact",
-    title: MESSAGES.zh["kind.artifact"],
-    i18nNs: NS,
+    title: () => t(NS, "kind.artifact"),
     icon: <PackageIcon />,
     launcher: false,
     singleton: false,

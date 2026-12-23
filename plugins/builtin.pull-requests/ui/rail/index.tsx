@@ -18,8 +18,7 @@ export function apply(ctx: Context): void {
   ctx.ui.defineSeam(REVIEW_PANEL_SEAM, ReviewInnerPanel)
   ctx.shell.registerRailItem({
     id: "review",
-    label: t(NS, "rail.label"),
-    i18nNs: NS,
+    label: () => t(NS, "rail.label"),
     section: "primary",
     order: 30,
     icon: ({ active }) => <RailReviewGlyph active={active} />,

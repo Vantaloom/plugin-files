@@ -16,9 +16,9 @@ export function apply(ctx: Context): void {
     id: "mounts",
     group: "extensions",
     order: 50,
-    label: t(NS, "plugin.name"),
+    label: () => t(NS, "plugin.name"),
     icon: HardDriveIcon,
-    description: "通过 SFTP / FTP 把远端服务器挂成外部磁盘。",
+    description: () => t(NS, "page.description"),
     mode: "scroll",
   })
 }

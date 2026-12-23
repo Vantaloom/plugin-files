@@ -62,8 +62,7 @@ export const fileTabs = {
     for (const list of BUILTIN_QUICK_LISTS) ctx.ui.contribute<FileQuickListEntry>(FILE_QUICK_LISTS, list)
     ctx.tabs.registerKind({
       id: "file",
-      title: t(NS, "file.title"),
-      i18nNs: NS,
+      title: () => t(NS, "file.title"),
       icon: <FileCodeIcon />,
       launcher: false,
       singleton: false,
@@ -96,8 +95,7 @@ export const changesTabs = {
     ctx.effect(() => registerMessages(NS, MESSAGES, "builtin.workspace-files"))
     ctx.tabs.registerKind({
       id: "changes",
-      title: t(NS, "changes.title"),
-      i18nNs: NS,
+      title: () => t(NS, "changes.title"),
       icon: <FileDiffIcon />,
       order: 20,
       keywords: t(NS, "changes.keywords"),
@@ -105,8 +103,7 @@ export const changesTabs = {
     })
     ctx.tabs.registerKind({
       id: "diff",
-      title: t(NS, "diffTab.title"),
-      i18nNs: NS,
+      title: () => t(NS, "diffTab.title"),
       icon: <FileDiffIcon />,
       launcher: false,
       singleton: false,

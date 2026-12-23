@@ -24,7 +24,7 @@ import { TabHeader, TabHeaderButton, TabHeaderSpacer } from "@vantaloom/plugin-s
 
 import { baseName, dirName } from "./parts"
 import type { SearchOptions, SearchResult } from "./search"
-import { useT } from "@vantaloom/plugin-sdk/shared/i18n"
+import { useT, useTranslateLabel } from "@vantaloom/plugin-sdk/shared/i18n"
 import { NS } from "./i18n"
 
 export const SIDE_PANEL_WIDTH = 240
@@ -54,6 +54,7 @@ function QuickList({
   onOpen: (path: string) => void
 }) {
   const _t = useT(NS)
+  const translateLabel = useTranslateLabel()
   const files = entry.useFiles(args)
   // 同名的（不同目录下的 index.ts）带上上一级目录，免得分不清；不放灰色的整条路径。
   const names = React.useMemo(() => {
@@ -67,7 +68,7 @@ function QuickList({
   }, [files])
   return (
     <section className="pb-1">
-      <h3 className="flex h-7 items-center px-3 text-caption font-medium text-muted-foreground">{entry.label}</h3>
+      <h3 className="flex h-7 items-center px-3 text-caption font-medium text-muted-foreground">{translateLabel(entry.label)}</h3>
       {files.length === 0 ? (
         <p className="flex h-7 items-center px-3 text-label text-muted-foreground/70">{_t("sidebar.none")}</p>
       ) : (

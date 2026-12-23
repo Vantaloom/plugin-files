@@ -8,6 +8,7 @@
 // id 一律从这里引用——拼错的 id 不会报编译错误，只会让那个扩展静默失效。
 
 import type * as React from "react"
+import type { LabelText } from "@vantaloom/workbench-kernel"
 
 import type { FileChange, WorkspaceRoot } from "../workspace-files/api"
 
@@ -40,7 +41,7 @@ export interface FileNodeActionContext {
 export interface FileNodeActionEntry {
   id: string
   order?: number
-  label: string
+  label: LabelText
   icon?: React.ComponentType<{ className?: string }>
   /** 只对某些项显示（不写 = 都显示）。 */
   when?: (target: FileNodeActionContext) => boolean

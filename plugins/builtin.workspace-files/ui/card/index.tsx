@@ -39,7 +39,7 @@ export function apply(ctx: Context): void {
   ctx.ui.contribute<FileNodeActionEntry>(FILE_NODE_ACTIONS, {
     id: "open-diff",
     order: 10,
-    label: t(NS, "tree.viewChanges"),
+    label: () => t(NS, "tree.viewChanges"),
     icon: DiffIcon,
     when: (target) => !target.isFolder && Boolean(target.change) && Boolean(target.conversationId),
     run: (target) =>
@@ -54,7 +54,7 @@ export function apply(ctx: Context): void {
   ctx.ui.contribute<FileNodeActionEntry>(FILE_NODE_ACTIONS, {
     id: "copy-relative-path",
     order: 20,
-    label: t(NS, "tree.copyRelPath"),
+    label: () => t(NS, "tree.copyRelPath"),
     icon: LinkIcon,
     run: (target) => {
       void copyTextToClipboard(target.path)
@@ -77,8 +77,7 @@ export function apply(ctx: Context): void {
 
   ctx.shell.registerCompanionItem({
     id: "files",
-    label: t(NS, "panel.title"),
-    i18nNs: NS,
+    label: () => t(NS, "panel.title"),
     order: 30,
     icon: ({ active }) => <CompanionFileGlyph active={active} />,
     panel: () => <Seam id={FILES_PANEL_SEAM} />,
