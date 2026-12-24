@@ -1,3 +1,4 @@
+import { decodeStringList, useUiState } from "@vantaloom/plugin-sdk/plugins/settings/api"
 import * as React from "react"
 import { toast } from "@vantaloom/ui/components/sonner"
 
@@ -53,7 +54,12 @@ export function usePickerSession(
 
   const [tabs, setTabs] = React.useState<Record<string, TabState>>({})
   const startsHere = Boolean(options.path) && (options.machine ?? self.id) === machine.id
-  const tab = tabs[machine.id] ?? initialTab(startsHere ? options.path! : homePath)
+  const prefs = { namespace: "builtin.machine-files.picker", backendOnly: true }
+  const [directories, setDirectories] = useUiState(prefs, "recent",
+    (raw): Record<string, string[]> => raw && typeof raw === "object" ? raw as Record<string, string[]> : {})
+  const prior = decodeStringList(directories[machine.id])
+  const initial = initialTab(startsHere ? options.path! : homePath)
+  const tab = tabs[machine.id] ?? { ...initial, recent: [...new Set([...initial.recent, ...prior])] }
 
   const update = React.useCallback(
     (patch: Partial<TabState> | ((current: TabState) => Partial<TabState>)) =>
@@ -78,10 +84,17 @@ export function usePickerSession(
     }
   }, [homePath, machine.id, startsHere, tabs])
 
-  const [sort, setSort] = React.useState<{ key: SortKey; desc: boolean }>({ key: "name", desc: false })
-  const [view, setView] = React.useState<"details" | "icons">("details")
-  const [showNav, setShowNav] = React.useState(true)
-  const [showPreview, setShowPreview] = React.useState(false)
+  const [sort, writeSort] = useUiState(prefs, "sort", (raw): { key: SortKey; desc: boolean } => {
+    const value = raw as { key: SortKey; desc: boolean } | undefined
+    return value && ["name", "modified", "type", "size"].includes(value.key) ? value : { key: "name", desc: false }
+  })
+  const [view, writeView] = useUiState(prefs, "view", (v): "details" | "icons" => v === "icons" ? v : "details")
+  const [showNav, writeNav] = useUiState(prefs, "nav", v => v !== false)
+  const [showPreview, writePreview] = useUiState(prefs, "preview", v => v === true)
+  const setSort = asSetter(writeSort)
+  const setView = asSetter(writeView)
+  const setShowNav = asSetter(writeNav)
+  const setShowPreview = asSetter(writePreview)
   const [viewMenuOpen, setViewMenuOpen] = React.useState(false)
   const [filterIndex, setFilterIndex] = React.useState(0)
   const filter = filters[filterIndex] ?? filters[0]!
@@ -166,6 +179,7 @@ export function usePickerSession(
       toast.error(_t("error.notFound", { path }))
       return
     }
+    setDirectories(old => ({ ...old, [machine.id]: [path, ...decodeStringList(old[machine.id]).filter(p => p !== path)].slice(0, 10) }))
     update((current) => ({
       path,
       back: how === "back" ? current.back.slice(0, -1) : [...current.back, current.path],
@@ -366,4 +380,8 @@ export function usePickerSession(
     commitRename,
     onListKey,
   }
+}
+
+function asSetter<T>(write: (change: (prev: T) => T) => void): React.Dispatch<React.SetStateAction<T>> {
+  return next => write(prev => typeof next === "function" ? (next as (prev: T) => T)(prev) : next)
 }

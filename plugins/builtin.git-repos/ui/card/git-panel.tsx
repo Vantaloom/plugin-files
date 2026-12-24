@@ -1,3 +1,4 @@
+import { useUiState } from "@vantaloom/plugin-sdk/plugins/settings/api"
 // 右侧「Git」卡片（2026-12-02 用户定）：
 //   · 跟着当前会话所在的机器走（标题行标出不在本机的机器）；会话的工作文件夹不止一个，先扫出里面所有的仓库（含嵌在
 //     里面的），顶上的仓库条切换；
@@ -74,7 +75,7 @@ type GitPage = "changes" | "history" | "branches" | "pulls"
 const NO_SCAN: GitScan = { state: "failed", message: MESSAGES.zh["empty.openConversation"] }
 
 /** 每个会话上次看的是哪个仓库（切走再切回来还在那个仓库）。 */
-const repoMemory = new Map<string, string>()
+const gitViews = { namespace: "builtin.git-repos.views", backendOnly: true }
 
 export function GitCompanionPanel() {
   const _t = useT(NS)
@@ -85,15 +86,12 @@ export function GitCompanionPanel() {
     React.useCallback((s: GitReposService) => (conversationId ? s.scan(conversationId) : NO_SCAN), [conversationId])
   )
   const repos = scan.state === "ready" ? scan.repos : []
-  const [picked, setPicked] = React.useState<{ key: string; id: string } | null>(null)
   const key = conversationId ?? ""
-  // 刚选的 → 这个会话上次看的 → 第一个（选过的仓库重新扫描后不见了，就回到第一个）。
-  const remembered = picked?.key === key ? picked.id : repoMemory.get(key)
+  const [history, updateHistory] = useUiState(gitViews, "repos",
+    (raw): Array<{ key: string; id: string }> => Array.isArray(raw) ? raw.filter(item => typeof item?.id === "string") : [])
+  const remembered = history.find(row => row.key === key)?.id
   const repo = repos.find((item) => item.id === remembered) ?? repos[0]
-  const select = (id: string) => {
-    repoMemory.set(key, id)
-    setPicked({ key, id })
-  }
+  const select = (id: string) => updateHistory(old => [...old.filter(item => item.key !== key), { key, id }].slice(-128))
 
   return (
     <CompanionPanel
@@ -185,7 +183,10 @@ function RepoView({
     [allPulls, repo.remote]
   )
   const ask = useAskAgent(conversationId, repo)
-  const [picked, setPage] = React.useState<GitPage>("history")
+  const [savedPages, updatePages] = useUiState(gitViews, "pages",
+    (raw): Array<{ repo: string; page: GitPage }> => Array.isArray(raw) ? raw.filter(item => typeof item?.repo === "string") : [])
+  const picked = savedPages.find(item => item.repo === repo.id)?.page ?? "history"
+  const setPage = (page: GitPage) => updatePages(old => [...old.filter(item => item.repo !== repo.id), { repo: repo.id, page }].slice(-128))
   const page = picked === "pulls" && !allPulls ? "history" : picked
   const [commit, setCommit] = React.useState<string>()
   const [focus, setFocus] = React.useState<{ hash: string; nonce: number }>()

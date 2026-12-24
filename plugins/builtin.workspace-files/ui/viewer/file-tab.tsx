@@ -64,7 +64,7 @@ import {
   type FileTabContext,
 } from "../modules/file-viewer/extension-points"
 import { CodeView } from "./code-view"
-import { noteOpened, useFilePanelMode } from "./panel-store"
+import { useNoteOpened, useFilePanelMode } from "./panel-store"
 import { TabHeader, TabHeaderButton, TabHeaderSpacer, TabHeaderTitle } from "@vantaloom/plugin-sdk/shared/tab-header"
 
 import { isAbsolutePath, MachineFileTab } from "./machine-file-tab"
@@ -202,9 +202,7 @@ function FileTab({ tab, groupId, active, root, path }: TabRenderProps & { root: 
   const [sizeRef, size] = useElementSize<HTMLDivElement>()
   const overlay = size.width > 0 && size.width < DOCK_MIN_WIDTH
 
-  React.useEffect(() => {
-    if (active) noteOpened(groupId, path)
-  }, [active, groupId, path])
+  useNoteOpened(groupId, path, active)
 
   /* ---- 搜索 ---- */
   const scrollerRef = React.useRef<HTMLDivElement>(null)

@@ -34,7 +34,6 @@ import {
   type FileQuickListEntry,
 } from "../modules/file-viewer/extension-points"
 import { fileTabTitle, FileTabView } from "./file-tab"
-import { clearFilePanelStore } from "./panel-store"
 import { BUILTIN_PREVIEWERS } from "./previewers"
 import { BUILTIN_QUICK_LISTS } from "./quick-lists"
 import { t } from "@vantaloom/plugin-sdk/shared/i18n"
@@ -56,12 +55,12 @@ export const fileTabs = {
       search: (query, { conversationId }) => searchWorkspaceFiles(ctx.workspaceFiles, conversationId, query),
     })
     ctx.effect(() => registerMessages(NS, MESSAGES))
-    ctx.on("backend/account-switched", () => clearFilePanelStore())
     ctx.ui.contribute<FileVersionSourceEntry>(FILE_VERSION_SOURCES, agentHistoryVersions(ctx))
     for (const previewer of BUILTIN_PREVIEWERS) ctx.ui.contribute<FilePreviewerEntry>(FILE_PREVIEWERS, previewer)
     for (const list of BUILTIN_QUICK_LISTS) ctx.ui.contribute<FileQuickListEntry>(FILE_QUICK_LISTS, list)
     ctx.tabs.registerKind({
       id: "file",
+      persistParams: ["path", "rootId", "machine", "line"],
       title: () => t(NS, "file.title"),
       icon: <FileCodeIcon />,
       launcher: false,
@@ -95,6 +94,7 @@ export const changesTabs = {
     ctx.effect(() => registerMessages(NS, MESSAGES))
     ctx.tabs.registerKind({
       id: "changes",
+      persistParams: [],
       title: () => t(NS, "changes.title"),
       icon: <FileDiffIcon />,
       order: 20,
@@ -103,6 +103,7 @@ export const changesTabs = {
     })
     ctx.tabs.registerKind({
       id: "diff",
+      persistParams: ["path", "rootId", "repoId", "scope", "commitHash", "additions", "deletions", "binary", "editId"],
       title: () => t(NS, "diffTab.title"),
       icon: <FileDiffIcon />,
       launcher: false,
@@ -124,8 +125,9 @@ export const changesTabs = {
         }
         ctx.tabs.setPaneOpen(true)
         const key = `edit:${file.mutationId ?? file.id ?? ""}:${path}`
-        const tabId = ctx.tabs.open(groupId, "diff", { key, params: { ...req } })
-        if (tabId) ctx.tabs.update(groupId, tabId, { params: { ...req } })
+        const params = { ...req, editId: file.mutationId ?? file.id ?? "" }
+        const tabId = ctx.tabs.open(groupId, "diff", { key, params })
+        if (tabId) ctx.tabs.update(groupId, tabId, { params })
         return
       }
       // 同一个文件再点一次也要重新定位：带一个递增的 nonce。

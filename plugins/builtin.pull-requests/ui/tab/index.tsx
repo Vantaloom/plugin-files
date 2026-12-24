@@ -24,6 +24,7 @@ export function apply(ctx: Context): void {
     typeof params?.number === "number" ? params.number : undefined
   ctx.tabs.registerKind({
     id: "pull-request",
+    persistParams: ["number"],
     title: () => t(NS, "title"),
     icon: <GitPullRequestIcon />,
     launcher: false,

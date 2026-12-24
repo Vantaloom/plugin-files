@@ -1,3 +1,4 @@
+import { useUiState } from "@vantaloom/plugin-sdk/plugins/settings/api"
 // 拉取请求的「文档」：标签页里的「拉取请求」标签和左轨「审查」的信息页共用这一份（照 Devin 的 PR 页）——
 //   标题块（大标题 → 状态 · 作者 · 时间 · 文件数 · 增删 → 分支）→（标签里：合并状态卡）→ 子页条（吸顶）→ 子页：
 //     说明：agent 的分析 → 说明（长的折起来，「展开全部」）→ 分部分的改动（文件卡里是逐行差异）→ 改动到此为止（→ 就这个 PR 聊聊）
@@ -314,8 +315,9 @@ export const PrDocument = React.forwardRef<
   /** 分了部分时现在看第几部分（一次只显示一部分）。 */
   const [part, setPart] = React.useState(0)
   const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set(pr.viewed))
-  const [diffView, setDiffView] = React.useState<DiffView>("unified")
-  const [wrap, setWrap] = React.useState(true)
+  const binding = { namespace: "builtin.pull-requests.view" }
+  const [diffView, setDiffView] = useUiState(binding, "view", (v): DiffView => v === "split" ? "split" : "unified")
+  const [wrap, setWrap] = useUiState(binding, "wrap", v => v !== false)
   const [scrollRef, width] = useElementWidth<HTMLDivElement>()
   const barRef = React.useRef<HTMLDivElement>(null)
   const changes = React.useMemo(() => layoutChanges(pr), [pr])
@@ -425,7 +427,7 @@ export const PrDocument = React.forwardRef<
               <TabHeaderButton
                 label={diffView === "split" ? _t("diff.splitHint") : _t("diff.unifiedHint")}
                 pressed={diffView === "split"}
-                onClick={() => setDiffView(diffView === "split" ? "unified" : "split")}
+                onClick={() => setDiffView(() => diffView === "split" ? "unified" : "split")}
               >
                 <Columns2Icon />
               </TabHeaderButton>
@@ -433,7 +435,7 @@ export const PrDocument = React.forwardRef<
             <TabHeaderButton
               label={wrap ? _t("diff.wrapOnHint") : _t("diff.wrapOffHint")}
               pressed={wrap}
-              onClick={() => setWrap(!wrap)}
+              onClick={() => setWrap(value => !value)}
             >
               <WrapTextIcon />
             </TabHeaderButton>

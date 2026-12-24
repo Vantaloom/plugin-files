@@ -17,6 +17,7 @@ export function apply(ctx: Context): void {
   ctx.effect(() => registerMessages(NS, MESSAGES))
   ctx.tabs.registerKind({
     id: "artifact",
+    persistParams: ["id", "name", "conversationId"],
     title: () => t(NS, "kind.artifact"),
     icon: <PackageIcon />,
     launcher: false,

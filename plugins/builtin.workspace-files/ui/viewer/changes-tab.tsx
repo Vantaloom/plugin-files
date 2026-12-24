@@ -148,7 +148,8 @@ export function ChangesTabView({ tab, groupId }: TabRenderProps) {
     if (next) setScope(next.id)
   }, [source, sources])
 
-  const [sidebarOpen, setSidebarOpen] = React.useState(true)
+  const [sidebarOpen, writeSidebar] = useUiState(TAB_CHANGES_UI_STATE, "sidebar", raw => raw !== false)
+  const setSidebarOpen = (next: React.SetStateAction<boolean>) => writeSidebar(prev => typeof next === "function" ? next(prev) : next)
   // 行内 / 并排、忽略空白、换行：后端界面状态 builtin.tab-changes（L73）。
   const [diffView, setDiffView] = useUiState(TAB_CHANGES_UI_STATE, CHANGES_DIFF_VIEW_KEY, decodeDiffView)
   const [ignoreWhitespace, setIgnoreWhitespace] = useUiState(TAB_CHANGES_UI_STATE, CHANGES_IGNORE_WHITESPACE_KEY, decodeFlag)

@@ -1,3 +1,4 @@
+import { decodeStringList, useUiState } from "@vantaloom/plugin-sdk/plugins/settings/api"
 // 右侧卡片「文件」：当前对话的工作区文件树（旧版文件浏览器搬来，tree/），旁边标变更。
 //
 //   · 顶上一条：搜索（和「轨迹」同一个样子）、显示设置（display-menu.tsx）、全部收起、插件按钮（插槽 FILES_SLOTS.toolbar）；
@@ -292,7 +293,7 @@ function FilesTree({
   settings: FilesDisplaySettings
   query: string
   expanded: string[]
-  onExpandedChange: (ids: string[]) => void
+  onExpandedChange: (ids: string[], seed?: boolean) => void
 }) {
   const _t = useT(NS)
   const tl = useTranslateLabel()
@@ -355,7 +356,7 @@ function FilesTree({
       }
     }
     const seed = dirs.size > AUTO_EXPAND_DIRS ? [...dirs].filter((dir) => !dir.includes("/")) : [...dirs]
-    onExpandedChange([...new Set([...expanded, ...seed])])
+    onExpandedChange([...new Set([...expanded, ...seed])], true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changes])
 
@@ -611,14 +612,17 @@ function FilesView({ workspaceRoots, conversationId }: { workspaceRoots: readonl
   const sources = useContributions<FileChangeSourceEntry>(FILE_CHANGE_SOURCES)
   const source = sources.find((entry) => entry.id === settings.source) ?? sources[0]
   const [query, setQuery] = React.useState("")
-  const [expanded, setExpanded] = React.useState<string[]>(() => workspaceRoots.map((r) => r.id))
-  React.useEffect(() => {
-    setExpanded((prev) => {
-      const next = new Set(prev)
-      for (const r of workspaceRoots) next.add(r.id)
-      return [...next]
-    })
-  }, [workspaceRoots])
+  const treeKey = JSON.stringify([conversationId, ...workspaceRoots.map(r => [r.machine, r.id])])
+  const [records, updateRecords] = useUiState(
+    { namespace: "builtin.workspace-files.tree", backendOnly: true }, "expanded",
+    (raw): Array<{ key: string; dirs: string[] }> => Array.isArray(raw) ? raw.filter(item => typeof item?.key === "string") : []
+  )
+  const saved = records.find(item => item.key === treeKey)
+  const expanded = React.useMemo(() => saved ? [...decodeStringList(saved.dirs)] : workspaceRoots.map(r => r.id), [saved, workspaceRoots])
+  const setExpanded = (dirs: string[], seed = false) => updateRecords(previous => {
+    if (seed && previous.some(item => item.key === treeKey)) return previous
+    return [...previous.filter(item => item.key !== treeKey), { key: treeKey, dirs }].slice(-64)
+  })
   const args = React.useMemo<FileChangeSourceArgs>(() => ({ conversationId, root }), [conversationId, root])
   const toolbarContext = React.useMemo<FilesToolbarContext>(() => ({ conversationId, root }), [conversationId, root])
 

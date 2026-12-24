@@ -30,6 +30,7 @@ import { type TabRenderProps, useManagedPlugins, useTabsLayout, useWorkbench } f
 import { CONVERSATION_EVENTS } from "@vantaloom/plugin-sdk/plugins/conversation/extension-points"
 import type { GitReposService } from "../../../builtin.git-repos/ui/modules/git-repos/api"
 import { useUiState } from "@vantaloom/plugin-sdk/plugins/settings/api"
+import { useConversation } from "@vantaloom/plugin-sdk/plugins/conversation-data/api"
 import { FileTypeIcon, useWorkspaceFilesValue } from "../modules/workspace-files/api"
 import { t, useT } from "@vantaloom/plugin-sdk/shared/i18n"
 import { CodeDiffSkeleton } from "@vantaloom/plugin-sdk/shared/loading-state"
@@ -103,7 +104,20 @@ export function DiffTabView({ tab, groupId }: TabRenderProps) {
   const paramDeletions = typeof tab.params?.deletions === "number" ? tab.params.deletions : undefined
   const paramBinary = Boolean(tab.params?.binary)
   // 对话里一次编辑的 diff 原文（见 OpenDiffTabRequest.inlineDiff）：有它就只显示它，不去 Git / 工作区取。
-  const inlineDiff = typeof tab.params?.inlineDiff === "string" ? tab.params.inlineDiff : undefined
+  const { events } = useConversation(groupId)
+  const edit = tab.params?.editId
+  const inlineDiff = React.useMemo(() => {
+    if (typeof tab.params?.inlineDiff === "string") return tab.params.inlineDiff
+    if (typeof edit !== "string") return undefined
+    for (const event of events) {
+      if (event.diff && (event.mutationId ?? event.id) === edit) return event.diff
+      const file = event.files?.find(item => (item.mutationId ?? event.mutationId ?? item.id) === edit &&
+        (item.path ?? item.name) === rawPath)
+      if (file?.diff) return file.diff
+    }
+    // 尚未加载该轮时不把当前工作区的差异冒充为历史编辑。
+    return ""
+  }, [tab.params, edit, events, rawPath])
 
   const roots = useWorkspaceFilesValue(React.useCallback((s) => s.roots(groupId), [groupId]))
   const root = roots.find((r) => r.id === rootIdParam) ?? roots[0]
