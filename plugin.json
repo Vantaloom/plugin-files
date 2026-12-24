@@ -2,7 +2,7 @@
   "id": "official.files",
   "kind": "suite",
   "name": "文件与 Git",
-  "version": "3.3.2",
+  "version": "3.3.3",
   "api": "1.2",
   "publisher": "Vantaloom",
   "official": true,
