@@ -16,7 +16,8 @@ import (
 )
 
 // OpenPath opens a file with this machine's default program (L68: an artifact the workbench cannot render). The opener
-// is started detached and without a console window (sdk/go/proc), so it outlives the plugin and never flashes a window.
+// is started detached and without a console window (sdk/go/proc), so it outlives the plugin and never flashes a
+// console. ShowWindow: on Windows the start is otherwise hidden, and Explorer opens its folder window invisibly.
 func (h *Handler) OpenPath(_ context.Context, req *connect.Request[mfv1.OpenPathRequest]) (*connect.Response[mfv1.OpenPathResponse], error) {
 	p := strings.TrimSpace(req.Msg.GetPath())
 	if p == "" || !filepath.IsAbs(p) {
@@ -32,7 +33,7 @@ func (h *Handler) OpenPath(_ context.Context, req *connect.Request[mfv1.OpenPath
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnimplemented, err)
 	}
-	if _, err := proc.StartDetached(proc.Spec{Path: bin, Args: args}); err != nil {
+	if _, err := proc.StartDetached(proc.Spec{Path: bin, Args: args, ShowWindow: true}); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("machine-files: open %s: %w", p, err))
 	}
 	return connect.NewResponse(&mfv1.OpenPathResponse{}), nil

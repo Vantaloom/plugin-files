@@ -45,6 +45,8 @@ export interface FsPlace {
   icon: "home" | "desktop" | "downloads" | "documents" | "pictures" | "music" | "videos" | "folder" | "drive" | "apps"
   /** 固定在快速访问里（行尾一枚图钉）。 */
   pinned?: boolean
+  /** 用户自己收藏的，可以移除。 */
+  favorite?: boolean
   /** 分节：top 主文件夹那一节、quick 快速访问、drives 磁盘。节之间一道线。 */
   section: "top" | "quick" | "drives"
 }
@@ -72,6 +74,10 @@ export interface MachineFilesService {
   /** 最顶上一级（Windows 是「此电脑」，路径 ""，列出各个磁盘；其余是 /）。 */
   root(machine: MachineRef): { path: string; label: string }
   places(machine: MachineRef): readonly FsPlace[]
+  /** 收藏这台机器上的一个文件夹（进快速访问）；失败时抛出原因。 */
+  addFavorite?(machine: MachineRef, path: string): Promise<void>
+  /** 按 places 里的 id 取消收藏；失败时抛出原因。 */
+  removeFavorite?(machine: MachineRef, placeId: string): Promise<void>
   /** 列一个目录；不存在给 undefined。目录没变时每次给同一个数组。 */
   list(machine: MachineRef, path: string): readonly FsEntry[] | undefined
   /** 指定目录是否正在异步读取中。 */

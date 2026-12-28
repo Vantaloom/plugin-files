@@ -124,6 +124,7 @@ function RenameInput({
       value={value}
       onChange={(event) => setValue(event.target.value)}
       onClick={(event) => event.stopPropagation()}
+      onContextMenu={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       onBlur={commit}
       onKeyDown={(event) => {
@@ -147,6 +148,7 @@ export function DetailRow({ entry, selected, renaming, onSelect, onOpen, onRenam
   return (
     <div
       role="option"
+      data-path={entry.path}
       aria-selected={selected}
       onClick={onSelect}
       onDoubleClick={onOpen}
@@ -171,6 +173,7 @@ export function IconTile({ entry, selected, renaming, onSelect, onOpen, onRename
   return (
     <div
       role="option"
+      data-path={entry.path}
       aria-selected={selected}
       onClick={onSelect}
       onDoubleClick={onOpen}

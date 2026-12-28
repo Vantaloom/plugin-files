@@ -14,6 +14,8 @@ import {
   PencilIcon,
   PinIcon,
   RotateCwIcon,
+  StarIcon,
+  StarOffIcon,
   XIcon,
 } from "lucide-react"
 
@@ -43,6 +45,7 @@ import type { FilePickerOptions, FilePickerResult } from "@vantaloom/plugin-sdk/
 import { DetailRow, IconTile, type ItemProps, PlaceGlyph, PreviewPane, SortHeader } from "./entry-views"
 import { NS } from "./i18n"
 import { normalizePath } from "./path-utils"
+import { PickerContextMenu } from "./picker-context-menu"
 import type { FilePickerServiceImpl } from "./service"
 import { usePickerSession } from "./use-picker-session"
 
@@ -95,6 +98,7 @@ function PickerContent({
 
         <div className="flex min-h-0 flex-1 gap-1.5 px-2">
           {s.showNav ? (
+            <PickerContextMenu resolve={(element) => s.placeMenu(element.closest<HTMLElement>("[data-place-id]")?.dataset.placeId)}>
             <nav aria-label={_t("nav.aria")} className="vtl-scrollbar-hidden flex w-52 shrink-0 flex-col gap-0.5 overflow-y-auto">
               {(["top", "quick", "drives"] as const).map((section, index) => {
                 const items = s.places.filter((place) => place.section === section)
@@ -105,29 +109,49 @@ function PickerContent({
                     {items.map((place) => {
                       const active = place.path === s.tab.path
                       return (
-                        <Hint key={place.id} label={place.path} side="right">
-                          <button
-                            type="button"
-                            aria-current={active ? "location" : undefined}
-                            onClick={() => s.navigate(place.path)}
-                            className={cn(
-                              "group flex h-8 w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/40",
-                              active ? "bg-muted font-medium text-foreground" : "text-foreground/80 hover:bg-foreground/[0.06] hover:text-foreground"
-                            )}
-                          >
-                            <PlaceGlyph place={place} className="size-4" />
-                            <span className="min-w-0 flex-1 truncate">{place.label}</span>
-                            {place.pinned ? (
-                              <PinIcon aria-label={_t("place.pinned")} className="size-3.5 shrink-0 text-muted-foreground/50" />
-                            ) : null}
-                          </button>
-                        </Hint>
+                        <div key={place.id} data-place-id={place.id} className="group relative shrink-0">
+                          <Hint label={place.path} side="right">
+                            <button
+                              type="button"
+                              aria-current={active ? "location" : undefined}
+                              onClick={() => s.navigate(place.path)}
+                              className={cn(
+                                "flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/40",
+                                active ? "bg-muted font-medium text-foreground" : "text-foreground/80 hover:bg-foreground/[0.06] hover:text-foreground",
+                                place.favorite && "pr-8"
+                              )}
+                            >
+                              <PlaceGlyph place={place} className="size-4" />
+                              <span className="min-w-0 flex-1 truncate">{place.label}</span>
+                              {place.pinned && !place.favorite ? (
+                                <PinIcon aria-label={_t("place.pinned")} className="size-3.5 shrink-0 text-muted-foreground/50" />
+                              ) : null}
+                            </button>
+                          </Hint>
+                          {place.favorite ? (
+                            <>
+                              <StarIcon
+                                aria-hidden
+                                className="pointer-events-none absolute top-2.25 right-2.5 size-3.5 text-muted-foreground/50 group-focus-within:invisible group-hover:invisible"
+                              />
+                              <IconButton
+                                label={_t("favorite.remove")}
+                                hintSide="right"
+                                onClick={() => s.removeFavorite(place.id)}
+                                className="absolute top-0.5 right-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+                              >
+                                <StarOffIcon />
+                              </IconButton>
+                            </>
+                          ) : null}
+                        </div>
                       )
                     })}
                   </React.Fragment>
                 )
               })}
             </nav>
+            </PickerContextMenu>
           ) : null}
 
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background">
@@ -217,6 +241,10 @@ function PickerContent({
                 <FolderPlusIcon className="text-muted-foreground" />
                 {_t("cmd.newFolder")}
               </CommandButton>
+              <CommandButton disabled={!s.canFavorite} onClick={s.toggleFavorite}>
+                {s.isFavorite ? <StarOffIcon className="text-muted-foreground" /> : <StarIcon className="text-muted-foreground" />}
+                {s.isFavorite ? _t("favorite.remove") : _t("favorite.add")}
+              </CommandButton>
               <span className="flex-1" />
               <DropdownMenu onOpenChange={s.setViewMenuOpen}>
                 <Hint label={_t("cmd.view")} side="bottom" disabled={s.viewMenuOpen}>
@@ -248,6 +276,7 @@ function PickerContent({
                     <SortHeader label={_t("col.size")} sortKey="size" sort={s.sort} onSort={s.setSort} className="w-20 justify-end" />
                   </div>
                 ) : null}
+                <PickerContextMenu resolve={(element) => s.listMenu(element.closest<HTMLElement>("[data-path]")?.dataset.path)}>
                 <div
                   role="listbox"
                   aria-label={s.currentName}
@@ -295,6 +324,7 @@ function PickerContent({
                     })
                   )}
                 </div>
+                </PickerContextMenu>
               </div>
               {s.showPreview ? <PreviewPane entries={s.selectedEntries} /> : null}
             </div>

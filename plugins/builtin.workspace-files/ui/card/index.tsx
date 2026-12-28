@@ -9,7 +9,7 @@
 
 import "./files.css"
 
-import { DiffIcon, FolderTreeIcon, LinkIcon } from "lucide-react"
+import { DiffIcon, ExternalLinkIcon, FolderTreeIcon, LinkIcon, StarIcon, TextCursorInputIcon } from "lucide-react"
 
 import { toast } from "@vantaloom/ui/components/sonner"
 import { copyTextToClipboard } from "@vantaloom/ui/lib/clipboard"
@@ -24,6 +24,8 @@ import {
   FILES_PANEL_SEAM,
 } from "../modules/companion-files/extension-points"
 import { FilesCompanionPanel } from "./files-panel"
+import { fullPathOf } from "./full-path"
+import "../../../builtin.machine-files/ui/modules/machine-files/api"
 import { clearRevealRequest, requestReveal } from "./reveal"
 import { t } from "@vantaloom/plugin-sdk/shared/i18n"
 import { NS, MESSAGES } from "./i18n"
@@ -51,11 +53,55 @@ export function apply(ctx: Context): void {
         deletions: target.change?.deletions,
       }),
   })
+  // 需要机器文件插件的几项：它停用时只少这几项，文件树照常。
+  ctx.inject(["machineFiles"], (inner) => {
+    const failed = (key: "tree.openFailed" | "tree.favoriteFailed") => (error: unknown) =>
+      void toast.error(t(NS, key, { message: error instanceof Error ? error.message : String(error) }))
+    const open = (id: string, label: "tree.openWithSystem" | "tree.openInManager", folder: boolean) =>
+      inner.ui.contribute<FileNodeActionEntry>(FILE_NODE_ACTIONS, {
+        id,
+        order: 1,
+        label: () => t(NS, label),
+        icon: ExternalLinkIcon,
+        // 只对本机：别的机器会开在那台机器的屏幕上。
+        when: (target) => target.isFolder === folder && !target.root.machine && target.change?.status !== "deleted",
+        run: (target) => {
+          inner.machineFiles.openWithSystem({ id: "local" }, fullPathOf(target.root.displayPath, target.path))
+            .catch(failed("tree.openFailed"))
+        },
+      })
+    open("open-with-system", "tree.openWithSystem", false)
+    open("open-in-manager", "tree.openInManager", true)
+    inner.ui.contribute<FileNodeActionEntry>(FILE_NODE_ACTIONS, {
+      id: "add-favorite",
+      order: 5,
+      label: () => t(NS, "tree.addFavorite"),
+      icon: StarIcon,
+      when: (target) => target.isFolder && target.change?.status !== "deleted",
+      run: (target) => {
+        inner.machineFiles
+          .addFavorite?.({ id: target.root.machine ?? "local" }, fullPathOf(target.root.displayPath, target.path))
+          .then(() => void toast.success(t(NS, "tree.favoriteAdded")), failed("tree.favoriteFailed"))
+      },
+    })
+  })
+  ctx.ui.contribute<FileNodeActionEntry>(FILE_NODE_ACTIONS, {
+    id: "copy-name",
+    order: 15,
+    label: () => t(NS, "tree.copyName"),
+    icon: TextCursorInputIcon,
+    run: (target) => {
+      const failed = () => void toast.error(t(NS, "tree.copyFailed"))
+      void copyTextToClipboard(target.name).then((ok) => (ok ? undefined : failed()), failed)
+    },
+  })
   ctx.ui.contribute<FileNodeActionEntry>(FILE_NODE_ACTIONS, {
     id: "copy-relative-path",
     order: 20,
     label: () => t(NS, "tree.copyRelPath"),
     icon: LinkIcon,
+    // 工作根本身没有相对路径。
+    when: (target) => target.path !== "",
     run: (target) => {
       void copyTextToClipboard(target.path)
         .then((ok) => {

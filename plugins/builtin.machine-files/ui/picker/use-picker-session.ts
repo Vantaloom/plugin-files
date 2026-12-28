@@ -1,6 +1,7 @@
 import { decodeStringList, useUiState } from "@vantaloom/plugin-sdk/plugins/settings/api"
 import * as React from "react"
 import { toast } from "@vantaloom/ui/components/sonner"
+import { copyTextToClipboard } from "@vantaloom/ui/lib/clipboard"
 
 import { useMachines } from "@vantaloom/plugin-sdk/plugins/shell/api"
 import {
@@ -14,10 +15,14 @@ import {
   useDirectoryLoading,
   useMachineFiles,
 } from "../modules/machine-files/api"
+import { findPlace } from "../files/favorite-places"
 import { useT } from "@vantaloom/plugin-sdk/shared/i18n"
 
 import type { FilePickerOptions, FilePickerResult } from "@vantaloom/plugin-sdk/shared/file-picker"
 import { NS } from "./i18n"
+import { type MenuId, menuGroups, type MenuTarget } from "./menu-items"
+import type { PickerMenu } from "./picker-context-menu"
+import { typeAhead, typeAheadIndex } from "./type-ahead"
 import {
   compareEntries,
   initialTab,
@@ -103,7 +108,9 @@ export function usePickerSession(
   const listing = useDirectory(ref, tab.path)
   const dirLoading = useDirectoryLoading(ref, tab.path)
   const dirError = useDirectoryError(ref, tab.path)
-  const places = files.places(ref)
+  // 收藏变了目录内容不变，导航窗格要单独订阅。
+  const getPlaces = React.useCallback(() => files.places(ref), [files, ref])
+  const places = React.useSyncExternalStore(files.subscribe, getPlaces, getPlaces)
   const up = parentPath(separator, tab.path)
 
   const refreshCurrent = React.useCallback(() => {
@@ -296,6 +303,7 @@ export function usePickerSession(
     update({ renaming: null, selected: [renamed.path], anchor: renamed.path, typed: null })
   }
 
+  const typeBuffer = React.useRef({ text: "", at: 0 })
   const onListKey = (event: React.KeyboardEvent) => {
     if (event.key === "F5") {
       event.preventDefault()
@@ -324,7 +332,96 @@ export function usePickerSession(
     } else if (multiple && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
       event.preventDefault()
       update({ selected: visible.map((entry) => entry.path), typed: null })
+    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault()
+      typeBuffer.current = typeAhead(typeBuffer.current, event.key, event.timeStamp)
+      const match = visible[typeAheadIndex(visible.map((entry) => entry.name), index, typeBuffer.current.text)]
+      if (!match) return
+      select(match, null)
+      event.currentTarget.querySelector(`[data-path="${CSS.escape(match.path)}"]`)?.scrollIntoView({ block: "nearest" })
     }
+  }
+
+  // 收藏的对象：选中了一个文件夹就是它，否则是当前文件夹。
+  const favoritePath = selectedEntries.length === 1 && selectedEntries[0]!.kind !== "file"
+    ? selectedEntries[0]!.path
+    : tab.path
+  const favoritePlace = findPlace(places, favoritePath)
+  // 自带位置和磁盘已经在导航窗格里，不能再收藏。
+  const favoriteState = (path: string): "add" | "remove" | null => {
+    if (!files.addFavorite || !files.removeFavorite || path === root.path) return null
+    const place = findPlace(places, path)
+    if (!place) return "add"
+    return place.favorite ? "remove" : null
+  }
+  const canFavorite = favoriteState(favoritePath) !== null
+
+  const favoriteFailed = (error: unknown) =>
+    void toast.error(_t("error.favorite", { message: error instanceof Error ? error.message : String(error) }))
+  const removeFavorite = (placeId: string) => {
+    files.removeFavorite?.(ref, placeId).catch(favoriteFailed)
+  }
+  const addFavorite = (path: string) => {
+    files.addFavorite?.(ref, path).catch(favoriteFailed)
+  }
+  const toggleFavorite = () => {
+    if (!canFavorite) return
+    if (favoritePlace) removeFavorite(favoritePlace.id)
+    else addFavorite(favoritePath)
+  }
+
+  const copy = (text: string) => {
+    const failed = () => void toast.error(_t("error.copy"))
+    void copyTextToClipboard(text).then((ok) => (ok ? undefined : failed()), failed)
+  }
+
+  const openInSystem = (path: string) => {
+    files.openWithSystem(ref, path).catch((error: unknown) =>
+      void toast.error(_t("error.openSystem", { message: error instanceof Error ? error.message : String(error) })))
+  }
+
+  const menuFor = (target: MenuTarget): PickerMenu => {
+    const paths = target.type === "entries" ? target.entries.map((entry) => entry.path) : [target.path]
+    const path = paths[0]!
+    const run: Record<MenuId, () => void> = {
+      open: () => navigate(path),
+      choose: () => finish([path]),
+      openWithSystem: () => openInSystem(path),
+      openInManager: () => openInSystem(path),
+      newFolder,
+      addFavorite: () => addFavorite(path),
+      removeFavorite: () => {
+        const place = findPlace(places, path)
+        if (place) removeFavorite(place.id)
+      },
+      rename: () => update({ renaming: path }),
+      refresh: refreshCurrent,
+      copyName: () => copy(paths.map((item) => baseNameOf(separator, item, root.label)).join("\n")),
+      copyPath: () => copy(paths.join("\n")),
+    }
+    const groups = menuGroups(target, {
+      local: machine.isSelf,
+      favorite: favoriteState,
+      canCreate,
+      atVirtualRoot: tab.path === "",
+    })
+    return { groups, run: (id) => run[id]() }
+  }
+
+  // 右键没选中的项先选中它；右键已在多选里的项，对整组操作。
+  const listMenu = (path: string | undefined): PickerMenu => {
+    const entry = visible.find((item) => item.path === path)
+    if (!entry) return menuFor({ type: "blank", path: tab.path })
+    if (selectedEntries.length > 1 && tab.selected.includes(entry.path)) {
+      return menuFor({ type: "entries", entries: selectedEntries })
+    }
+    select(entry, null)
+    return menuFor({ type: "entries", entries: [entry] })
+  }
+
+  const placeMenu = (placeId: string | undefined): PickerMenu | null => {
+    const place = places.find((item) => item.id === placeId)
+    return place ? menuFor({ type: "place", path: place.path, favorite: Boolean(place.favorite) }) : null
   }
 
   const title = options.title ?? (folderMode ? _t("title.folder") : _t("title.open"))
@@ -356,6 +453,12 @@ export function usePickerSession(
     setViewMenuOpen,
     pathFieldRef,
     places,
+    canFavorite,
+    isFavorite: Boolean(favoritePlace?.favorite),
+    toggleFavorite,
+    removeFavorite,
+    listMenu,
+    placeMenu,
     dirLoading,
     dirError,
     up,
