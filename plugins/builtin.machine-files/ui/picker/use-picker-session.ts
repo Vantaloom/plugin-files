@@ -1,6 +1,7 @@
 import { decodeStringList, useUiState } from "@vantaloom/plugin-sdk/plugins/settings/api"
 import * as React from "react"
 import { toast } from "@vantaloom/ui/components/sonner"
+import { copyTextToClipboard } from "@vantaloom/ui/lib/clipboard"
 
 import { useMachines } from "@vantaloom/plugin-sdk/plugins/shell/api"
 import {
@@ -19,6 +20,8 @@ import { useT } from "@vantaloom/plugin-sdk/shared/i18n"
 
 import type { FilePickerOptions, FilePickerResult } from "@vantaloom/plugin-sdk/shared/file-picker"
 import { NS } from "./i18n"
+import { type MenuId, menuGroups, type MenuTarget } from "./menu-items"
+import type { PickerMenu } from "./picker-context-menu"
 import {
   compareEntries,
   initialTab,
@@ -336,18 +339,80 @@ export function usePickerSession(
     : tab.path
   const favoritePlace = findPlace(places, favoritePath)
   // 自带位置和磁盘已经在导航窗格里，不能再收藏。
-  const canFavorite = Boolean(files.addFavorite && files.removeFavorite) &&
-    favoritePath !== root.path && (!favoritePlace || Boolean(favoritePlace.favorite))
+  const favoriteState = (path: string): "add" | "remove" | null => {
+    if (!files.addFavorite || !files.removeFavorite || path === root.path) return null
+    const place = findPlace(places, path)
+    if (!place) return "add"
+    return place.favorite ? "remove" : null
+  }
+  const canFavorite = favoriteState(favoritePath) !== null
 
   const favoriteFailed = (error: unknown) =>
     void toast.error(_t("error.favorite", { message: error instanceof Error ? error.message : String(error) }))
   const removeFavorite = (placeId: string) => {
     files.removeFavorite?.(ref, placeId).catch(favoriteFailed)
   }
+  const addFavorite = (path: string) => {
+    files.addFavorite?.(ref, path).catch(favoriteFailed)
+  }
   const toggleFavorite = () => {
     if (!canFavorite) return
     if (favoritePlace) removeFavorite(favoritePlace.id)
-    else files.addFavorite?.(ref, favoritePath).catch(favoriteFailed)
+    else addFavorite(favoritePath)
+  }
+
+  const copy = (text: string) => {
+    const failed = () => void toast.error(_t("error.copy"))
+    void copyTextToClipboard(text).then((ok) => (ok ? undefined : failed()), failed)
+  }
+
+  const openInSystem = (path: string) => {
+    files.openWithSystem(ref, path).catch((error: unknown) =>
+      void toast.error(_t("error.openSystem", { message: error instanceof Error ? error.message : String(error) })))
+  }
+
+  const menuFor = (target: MenuTarget): PickerMenu => {
+    const paths = target.type === "entries" ? target.entries.map((entry) => entry.path) : [target.path]
+    const path = paths[0]!
+    const run: Record<MenuId, () => void> = {
+      open: () => navigate(path),
+      choose: () => finish([path]),
+      openWithSystem: () => openInSystem(path),
+      openInManager: () => openInSystem(path),
+      newFolder,
+      addFavorite: () => addFavorite(path),
+      removeFavorite: () => {
+        const place = findPlace(places, path)
+        if (place) removeFavorite(place.id)
+      },
+      rename: () => update({ renaming: path }),
+      refresh: refreshCurrent,
+      copyName: () => copy(paths.map((item) => baseNameOf(separator, item, root.label)).join("\n")),
+      copyPath: () => copy(paths.join("\n")),
+    }
+    const groups = menuGroups(target, {
+      local: machine.isSelf,
+      favorite: favoriteState,
+      canCreate,
+      atVirtualRoot: tab.path === "",
+    })
+    return { groups, run: (id) => run[id]() }
+  }
+
+  // 右键没选中的项先选中它；右键已在多选里的项，对整组操作。
+  const listMenu = (path: string | undefined): PickerMenu => {
+    const entry = visible.find((item) => item.path === path)
+    if (!entry) return menuFor({ type: "blank", path: tab.path })
+    if (selectedEntries.length > 1 && tab.selected.includes(entry.path)) {
+      return menuFor({ type: "entries", entries: selectedEntries })
+    }
+    select(entry, null)
+    return menuFor({ type: "entries", entries: [entry] })
+  }
+
+  const placeMenu = (placeId: string | undefined): PickerMenu | null => {
+    const place = places.find((item) => item.id === placeId)
+    return place ? menuFor({ type: "place", path: place.path, favorite: Boolean(place.favorite) }) : null
   }
 
   const title = options.title ?? (folderMode ? _t("title.folder") : _t("title.open"))
@@ -383,6 +448,8 @@ export function usePickerSession(
     isFavorite: Boolean(favoritePlace?.favorite),
     toggleFavorite,
     removeFavorite,
+    listMenu,
+    placeMenu,
     dirLoading,
     dirError,
     up,

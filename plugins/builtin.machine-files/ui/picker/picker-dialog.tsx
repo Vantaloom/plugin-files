@@ -45,6 +45,7 @@ import type { FilePickerOptions, FilePickerResult } from "@vantaloom/plugin-sdk/
 import { DetailRow, IconTile, type ItemProps, PlaceGlyph, PreviewPane, SortHeader } from "./entry-views"
 import { NS } from "./i18n"
 import { normalizePath } from "./path-utils"
+import { PickerContextMenu } from "./picker-context-menu"
 import type { FilePickerServiceImpl } from "./service"
 import { usePickerSession } from "./use-picker-session"
 
@@ -97,6 +98,7 @@ function PickerContent({
 
         <div className="flex min-h-0 flex-1 gap-1.5 px-2">
           {s.showNav ? (
+            <PickerContextMenu resolve={(element) => s.placeMenu(element.closest<HTMLElement>("[data-place-id]")?.dataset.placeId)}>
             <nav aria-label={_t("nav.aria")} className="vtl-scrollbar-hidden flex w-52 shrink-0 flex-col gap-0.5 overflow-y-auto">
               {(["top", "quick", "drives"] as const).map((section, index) => {
                 const items = s.places.filter((place) => place.section === section)
@@ -107,7 +109,7 @@ function PickerContent({
                     {items.map((place) => {
                       const active = place.path === s.tab.path
                       return (
-                        <div key={place.id} className="group relative shrink-0">
+                        <div key={place.id} data-place-id={place.id} className="group relative shrink-0">
                           <Hint label={place.path} side="right">
                             <button
                               type="button"
@@ -149,6 +151,7 @@ function PickerContent({
                 )
               })}
             </nav>
+            </PickerContextMenu>
           ) : null}
 
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background">
@@ -273,6 +276,7 @@ function PickerContent({
                     <SortHeader label={_t("col.size")} sortKey="size" sort={s.sort} onSort={s.setSort} className="w-20 justify-end" />
                   </div>
                 ) : null}
+                <PickerContextMenu resolve={(element) => s.listMenu(element.closest<HTMLElement>("[data-path]")?.dataset.path)}>
                 <div
                   role="listbox"
                   aria-label={s.currentName}
@@ -320,6 +324,7 @@ function PickerContent({
                     })
                   )}
                 </div>
+                </PickerContextMenu>
               </div>
               {s.showPreview ? <PreviewPane entries={s.selectedEntries} /> : null}
             </div>

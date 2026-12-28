@@ -576,6 +576,22 @@ function FilesTree({
             })
           ctx.shell.record("files", `复制路径 ${fp}`)
         }}
+        renderRootMenuExtras={(treeRoot, menu: FileTreeMenuPrimitives) => {
+          const wr = rootById.get(treeRoot.id) ?? resolveWsRoot(treeRoot.id)
+          const target: FileNodeActionContext = { root: wr, path: "", name: wr.name, isFolder: true, conversationId }
+          const { Item } = menu
+          return actions
+            .filter((action) => !action.when || action.when(target))
+            .map((action) => {
+              const Icon = action.icon
+              return (
+                <Item key={action.id} onSelect={() => action.run(target)}>
+                  {Icon ? <Icon /> : null}
+                  {tl(action.label, NS)}
+                </Item>
+              )
+            })
+        }}
         renderNodeMenuExtras={(node, treeRoot, menu: FileTreeMenuPrimitives) => {
           const target = actionTarget(node, treeRoot)
           const shown = actions.filter((action) => !action.when || action.when(target))
