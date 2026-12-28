@@ -22,6 +22,7 @@ import type { FilePickerOptions, FilePickerResult } from "@vantaloom/plugin-sdk/
 import { NS } from "./i18n"
 import { type MenuId, menuGroups, type MenuTarget } from "./menu-items"
 import type { PickerMenu } from "./picker-context-menu"
+import { typeAhead, typeAheadIndex } from "./type-ahead"
 import {
   compareEntries,
   initialTab,
@@ -302,6 +303,7 @@ export function usePickerSession(
     update({ renaming: null, selected: [renamed.path], anchor: renamed.path, typed: null })
   }
 
+  const typeBuffer = React.useRef({ text: "", at: 0 })
   const onListKey = (event: React.KeyboardEvent) => {
     if (event.key === "F5") {
       event.preventDefault()
@@ -330,6 +332,13 @@ export function usePickerSession(
     } else if (multiple && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
       event.preventDefault()
       update({ selected: visible.map((entry) => entry.path), typed: null })
+    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault()
+      typeBuffer.current = typeAhead(typeBuffer.current, event.key, event.timeStamp)
+      const match = visible[typeAheadIndex(visible.map((entry) => entry.name), index, typeBuffer.current.text)]
+      if (!match) return
+      select(match, null)
+      event.currentTarget.querySelector(`[data-path="${CSS.escape(match.path)}"]`)?.scrollIntoView({ block: "nearest" })
     }
   }
 
