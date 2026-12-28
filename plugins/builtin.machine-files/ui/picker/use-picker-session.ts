@@ -14,6 +14,7 @@ import {
   useDirectoryLoading,
   useMachineFiles,
 } from "../modules/machine-files/api"
+import { findPlace } from "../files/favorite-places"
 import { useT } from "@vantaloom/plugin-sdk/shared/i18n"
 
 import type { FilePickerOptions, FilePickerResult } from "@vantaloom/plugin-sdk/shared/file-picker"
@@ -103,7 +104,9 @@ export function usePickerSession(
   const listing = useDirectory(ref, tab.path)
   const dirLoading = useDirectoryLoading(ref, tab.path)
   const dirError = useDirectoryError(ref, tab.path)
-  const places = files.places(ref)
+  // 收藏变了目录内容不变，导航窗格要单独订阅。
+  const getPlaces = React.useCallback(() => files.places(ref), [files, ref])
+  const places = React.useSyncExternalStore(files.subscribe, getPlaces, getPlaces)
   const up = parentPath(separator, tab.path)
 
   const refreshCurrent = React.useCallback(() => {
@@ -327,6 +330,26 @@ export function usePickerSession(
     }
   }
 
+  // 收藏的对象：选中了一个文件夹就是它，否则是当前文件夹。
+  const favoritePath = selectedEntries.length === 1 && selectedEntries[0]!.kind !== "file"
+    ? selectedEntries[0]!.path
+    : tab.path
+  const favoritePlace = findPlace(places, favoritePath)
+  // 自带位置和磁盘已经在导航窗格里，不能再收藏。
+  const canFavorite = Boolean(files.addFavorite && files.removeFavorite) &&
+    favoritePath !== root.path && (!favoritePlace || Boolean(favoritePlace.favorite))
+
+  const favoriteFailed = (error: unknown) =>
+    void toast.error(_t("error.favorite", { message: error instanceof Error ? error.message : String(error) }))
+  const removeFavorite = (placeId: string) => {
+    files.removeFavorite?.(ref, placeId).catch(favoriteFailed)
+  }
+  const toggleFavorite = () => {
+    if (!canFavorite) return
+    if (favoritePlace) removeFavorite(favoritePlace.id)
+    else files.addFavorite?.(ref, favoritePath).catch(favoriteFailed)
+  }
+
   const title = options.title ?? (folderMode ? _t("title.folder") : _t("title.open"))
   const recent = tab.recent.filter((path) => path !== tab.path)
 
@@ -356,6 +379,10 @@ export function usePickerSession(
     setViewMenuOpen,
     pathFieldRef,
     places,
+    canFavorite,
+    isFavorite: Boolean(favoritePlace?.favorite),
+    toggleFavorite,
+    removeFavorite,
     dirLoading,
     dirError,
     up,

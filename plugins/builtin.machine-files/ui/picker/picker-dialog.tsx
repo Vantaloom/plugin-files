@@ -14,6 +14,8 @@ import {
   PencilIcon,
   PinIcon,
   RotateCwIcon,
+  StarIcon,
+  StarOffIcon,
   XIcon,
 } from "lucide-react"
 
@@ -105,23 +107,42 @@ function PickerContent({
                     {items.map((place) => {
                       const active = place.path === s.tab.path
                       return (
-                        <Hint key={place.id} label={place.path} side="right">
-                          <button
-                            type="button"
-                            aria-current={active ? "location" : undefined}
-                            onClick={() => s.navigate(place.path)}
-                            className={cn(
-                              "group flex h-8 w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/40",
-                              active ? "bg-muted font-medium text-foreground" : "text-foreground/80 hover:bg-foreground/[0.06] hover:text-foreground"
-                            )}
-                          >
-                            <PlaceGlyph place={place} className="size-4" />
-                            <span className="min-w-0 flex-1 truncate">{place.label}</span>
-                            {place.pinned ? (
-                              <PinIcon aria-label={_t("place.pinned")} className="size-3.5 shrink-0 text-muted-foreground/50" />
-                            ) : null}
-                          </button>
-                        </Hint>
+                        <div key={place.id} className="group relative shrink-0">
+                          <Hint label={place.path} side="right">
+                            <button
+                              type="button"
+                              aria-current={active ? "location" : undefined}
+                              onClick={() => s.navigate(place.path)}
+                              className={cn(
+                                "flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/40",
+                                active ? "bg-muted font-medium text-foreground" : "text-foreground/80 hover:bg-foreground/[0.06] hover:text-foreground",
+                                place.favorite && "pr-8"
+                              )}
+                            >
+                              <PlaceGlyph place={place} className="size-4" />
+                              <span className="min-w-0 flex-1 truncate">{place.label}</span>
+                              {place.pinned && !place.favorite ? (
+                                <PinIcon aria-label={_t("place.pinned")} className="size-3.5 shrink-0 text-muted-foreground/50" />
+                              ) : null}
+                            </button>
+                          </Hint>
+                          {place.favorite ? (
+                            <>
+                              <StarIcon
+                                aria-hidden
+                                className="pointer-events-none absolute top-2.25 right-2.5 size-3.5 text-muted-foreground/50 group-focus-within:invisible group-hover:invisible"
+                              />
+                              <IconButton
+                                label={_t("favorite.remove")}
+                                hintSide="right"
+                                onClick={() => s.removeFavorite(place.id)}
+                                className="absolute top-0.5 right-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+                              >
+                                <StarOffIcon />
+                              </IconButton>
+                            </>
+                          ) : null}
+                        </div>
                       )
                     })}
                   </React.Fragment>
@@ -216,6 +237,10 @@ function PickerContent({
               <CommandButton disabled={!s.canCreate} onClick={s.newFolder}>
                 <FolderPlusIcon className="text-muted-foreground" />
                 {_t("cmd.newFolder")}
+              </CommandButton>
+              <CommandButton disabled={!s.canFavorite} onClick={s.toggleFavorite}>
+                {s.isFavorite ? <StarOffIcon className="text-muted-foreground" /> : <StarIcon className="text-muted-foreground" />}
+                {s.isFavorite ? _t("favorite.remove") : _t("favorite.add")}
               </CommandButton>
               <span className="flex-1" />
               <DropdownMenu onOpenChange={s.setViewMenuOpen}>

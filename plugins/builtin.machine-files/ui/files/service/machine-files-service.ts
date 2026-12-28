@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf"
 import {
+  DeleteFavoritePlaceRequestSchema,
   FsEntryKind,
   GetMachineMetaRequestSchema,
   ListDirectoryRequestSchema,
@@ -8,6 +9,7 @@ import {
   OpenPathRequestSchema,
   ReadFileRequestSchema,
   PlaceSection,
+  UpsertFavoritePlaceRequestSchema,
   type FsEntry as ProtoFsEntry,
   type FsPlace as ProtoFsPlace,
 } from "@vantaloom/contracts"
@@ -24,6 +26,7 @@ import {
   type MachineFilesService,
   type MachineRef,
 } from "../../modules/machine-files/api"
+import { isFavoritePlace } from "../favorite-places"
 import { NS } from "../i18n"
 import {
   MachineFsMutations,
@@ -76,6 +79,7 @@ function mapProtoPlace(p: ProtoFsPlace): FsPlace {
     icon: (p.icon || "folder") as FsPlace["icon"],
     pinned: p.pinned || undefined,
     section,
+    favorite: isFavoritePlace({ id: p.id, section }) || undefined,
   }
 }
 
@@ -356,6 +360,29 @@ export class MachineFilesServiceImpl extends Service implements MachineFilesServ
   places = (machine: MachineRef): readonly FsPlace[] => {
     const meta = this.ensureNodeMeta(machine.id || "local")
     return meta ? meta.places : EMPTY_PLACES
+  }
+
+  addFavorite = async (machine: MachineRef, path: string): Promise<void> => {
+    const nodeId = machine.id || "local"
+    const res = await this.rpc().upsertFavoritePlace(create(UpsertFavoritePlaceRequestSchema, { place: { path } }), {
+      headers: nodeHeaders(nodeId),
+    })
+    this.setPlaces(nodeId, res.places)
+  }
+
+  removeFavorite = async (machine: MachineRef, placeId: string): Promise<void> => {
+    const nodeId = machine.id || "local"
+    const res = await this.rpc().deleteFavoritePlace(create(DeleteFavoritePlaceRequestSchema, { placeId }), {
+      headers: nodeHeaders(nodeId),
+    })
+    this.setPlaces(nodeId, res.places)
+  }
+
+  private setPlaces(nodeId: string, places: readonly ProtoFsPlace[]): void {
+    const meta = this.metaByNode.get(nodeId)
+    if (!meta) return
+    this.metaByNode.set(nodeId, { ...meta, places: places.map(mapProtoPlace) })
+    this.emit()
   }
 
   readFile = async (machine: MachineRef, path: string): Promise<MachineFileContent> => {
