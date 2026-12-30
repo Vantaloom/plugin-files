@@ -408,7 +408,7 @@ export function FileChangeRow({
             </div>
           </ContextMenuTrigger>
         </Hint>
-        <ContextMenuContent className="min-w-44">
+        <ContextMenuContent menuTarget={{ kind: "git.change", id: change.path, scope: repoId }} className="min-w-44">
           <ContextMenuItem onSelect={() => setOpen((value) => !value)}>
             <FileDiffIcon />
             {open ? _t("diff.collapse") : _t("diff.expand")}

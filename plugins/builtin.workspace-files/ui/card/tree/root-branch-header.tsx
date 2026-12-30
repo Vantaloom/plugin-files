@@ -136,7 +136,7 @@ export function RootBranch({
         <Hint label={root.title ?? root.path} side="left">
           <ContextMenuTrigger asChild>{rootButton}</ContextMenuTrigger>
         </Hint>
-        <ContextMenuContent>
+        <ContextMenuContent menuTarget={{ kind: "files.root", id: root.id }}>
           {allowCreateFile && !root.readonly && (
             <ContextMenuItem onSelect={() => rowCallbacks.onRequestCreate(root, root, "file")}>
               <FilePlusIcon />

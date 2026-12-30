@@ -526,7 +526,7 @@ function ChangesBrowser({
         </div>
           </TabHeader>
         </ContextMenuTrigger>
-        <ContextMenuContent className="min-w-44">
+        <ContextMenuContent menuTarget={{ kind: "files.changes", id: root.id, scope: groupId }} className="min-w-44">
           <ContextMenuItem disabled={rows.length === 0} onSelect={toggleAll}>
             {allExpanded ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
             {allExpanded ? _t("changes.collapseAll") : _t("changes.expandAll")}
@@ -620,7 +620,7 @@ function ChangesBrowser({
                         ) : null}
                       </div>
                     </ContextMenuTrigger>
-                    <ContextMenuContent className="min-w-44">
+                    <ContextMenuContent menuTarget={{ kind: "files.change", id: row.path, scope: root.id }} className="min-w-44">
                       <ContextMenuItem
                         onSelect={() =>
                           ctx.emit(FILE_VIEWER_EVENTS.openDiffTab, groupId, {
@@ -714,7 +714,7 @@ function ChangesBrowser({
                     </button>
                   </ContextMenuTrigger>
                 </Hint>
-                <ContextMenuContent className="min-w-44">
+                <ContextMenuContent menuTarget={{ kind: "files.change-nav", id: row.path, scope: root.id }} className="min-w-44">
                   {row.status !== "deleted" ? (
                     <ContextMenuItem onSelect={() => openFile(row.path)}>
                       <FileTextIcon />

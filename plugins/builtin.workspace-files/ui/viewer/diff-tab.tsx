@@ -271,7 +271,7 @@ export function DiffTabView({ tab, groupId }: TabRenderProps) {
             </TabHeaderButton>
           </TabHeader>
         </ContextMenuTrigger>
-        <ContextMenuContent className="min-w-44">
+        <ContextMenuContent menuTarget={{ kind: "files.diff", id: tab.id, scope: groupId }} className="min-w-44">
           <ContextMenuItem disabled={!diffText} onSelect={() => void copyDiff()}>
             <CopyIcon />
             {_t("diffTab.copyDiff")}

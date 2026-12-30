@@ -452,7 +452,7 @@ function FileTab({ tab, groupId, active, root, path }: TabRenderProps & { root: 
           </TabHeaderButton>
             </TabHeader>
           </ContextMenuTrigger>
-          <ContextMenuContent className="min-w-44">
+          <ContextMenuContent menuTarget={{ kind: "files.file", id: path, scope: root.id }} className="min-w-44">
             <ContextMenuItem
               disabled={!content || content.kind === "binary"}
               onSelect={() => void copyContent()}

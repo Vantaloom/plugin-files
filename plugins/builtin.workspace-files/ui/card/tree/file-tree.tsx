@@ -487,7 +487,7 @@ function FileTreePanel({
             </div>
           </div>
         </ContextMenuTrigger>
-        <ContextMenuContent className="min-w-44">
+        <ContextMenuContent menuTarget={{ kind: "files.tree", id: activeRoot?.id }} className="min-w-44">
           {allowCreateFile && activeRoot && !activeRoot.readonly ? (
             <ContextMenuItem onSelect={() => requestCreate(activeRoot, activeRoot, "file")}>
               <FilePlusIcon />
