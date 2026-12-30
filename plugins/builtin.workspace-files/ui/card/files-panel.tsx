@@ -433,24 +433,30 @@ function FilesTree({
     [settings.limitFolders, settings.limitThreshold, settings.limitRows]
   )
 
-  const isAnyDirLoading = React.useMemo(
-    () =>
-      workspaceRoots.some((wr) => {
-        if (service.isDirLoading?.(wr.id, "")) return true
-        for (const id of expanded) {
-          if (id === wr.id) continue
-          const { rootId, relPath } = splitTreeNodeId(id, root.id)
-          if (rootId === wr.id && relPath && service.isDirLoading?.(wr.id, relPath)) return true
-        }
-        return false
-      }),
+  const directoryState = React.useMemo(() => {
+    let loading = false
+    let error: string | undefined
+    const check = (rootId: string, dir: string) => {
+      if (service.isDirLoading?.(rootId, dir)) loading = true
+      else error ??= service.directoryError?.(rootId, dir)
+    }
+    const roots = new Set(workspaceRoots.map((wr) => wr.id))
+    for (const id of roots) check(id, "")
+    for (const id of expanded) {
+      if (roots.has(id)) continue
+      const { rootId, relPath } = splitTreeNodeId(id, root.id)
+      if (roots.has(rootId) && relPath) check(rootId, relPath)
+    }
+    return { loading, error }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [service, workspaceRoots, expanded, root.id, tick]
-  )
+  }, [service, workspaceRoots, expanded, root.id, tick])
 
   return (
     <div ref={panelRef} className="relative flex min-h-0 flex-1 flex-col">
-      <OverlayLoadingBar active={isAnyDirLoading} />
+      <OverlayLoadingBar active={directoryState.loading} />
+      {directoryState.error ? (
+        <div role="alert" className="break-all px-3 py-1 text-label text-destructive">{directoryState.error}</div>
+      ) : null}
       <FileTreePanel
         roots={roots}
         showToolbar={false}

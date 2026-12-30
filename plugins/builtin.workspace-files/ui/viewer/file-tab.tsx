@@ -292,7 +292,7 @@ function FileTab({ tab, groupId, active, root, path }: TabRenderProps & { root: 
   if (!content && (versionsStatus === "loading" || (current !== undefined && contentStatus === "loading"))) {
     body = <CodeDiffSkeleton label={_t("loading.fileContent")} detail={path} lines={7} className="flex-1" />
   } else if (!content && (contentStatus === "error" || versionsStatus === "error")) {
-    body = <Empty>{_t("file.loadError")}</Empty>
+    body = <Empty>{ctx.workspaceFiles.fileError?.(root.id, path, currentWs?.id) || _t("file.loadError")}</Empty>
   } else if (versions.length === 0 || !current) {
     body = <Empty>{_t("file.notFound")}</Empty>
   } else if (!content) {
@@ -300,7 +300,7 @@ function FileTab({ tab, groupId, active, root, path }: TabRenderProps & { root: 
   } else if (comparing && other && !otherContent && otherContentStatus === "loading") {
     body = <CodeDiffSkeleton label={_t("loading.fileContent")} detail={path} lines={7} className="flex-1" />
   } else if (comparing && other && !otherContent && otherContentStatus === "error") {
-    body = <Empty>{_t("file.loadError")}</Empty>
+    body = <Empty>{ctx.workspaceFiles.fileError?.(root.id, path, otherWs?.id) || _t("file.loadError")}</Empty>
   } else if (showDiff && olderContent && newerContent) {
     body = <CompareBody path={path} older={olderContent} newer={newerContent} view={size.width < 640 ? "unified" : view} />
   } else {

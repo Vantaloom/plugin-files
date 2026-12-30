@@ -308,7 +308,7 @@ export function DiffTabView({ tab, groupId }: TabRenderProps) {
           <CodeDiffSkeleton label={_t("loading.diff")} detail={relPath} lines={7} className="flex-1" />
         ) : !repoId && wsDiffStatus === "error" ? (
           <div className="grid min-h-0 flex-1 place-items-center p-6 text-body text-destructive">
-            {_t("diffTab.loadError")}
+            {(root && ctx.workspaceFiles.diffError?.(root.id, relPath, scope)) || _t("diffTab.loadError")}
           </div>
         ) : isBinary ? (
           <div className="grid min-h-0 flex-1 place-items-center p-6 text-body text-muted-foreground">

@@ -79,8 +79,8 @@ function normalizeCtxNode(ctx: Context, nodeId?: string | null): string {
   return ctx.backend?.normalizeNodeId ? ctx.backend.normalizeNodeId(nodeId) : (nodeId?.trim() || "local")
 }
 
-function resolveRefTarget(ctx: Context, groupId: string, rawPath: string) {
-  const convMachine = ctx.conversations.get(groupId)?.record?.machine || "local"
+export function resolveRefTarget(ctx: Context, groupId: string, rawPath: string, machineId?: string) {
+  const convMachine = machineId || ctx.conversations.get(groupId)?.record?.machine || "local"
   return parseFileRefTarget(rawPath, convMachine, (id) => normalizeCtxNode(ctx, id))
 }
 
@@ -167,6 +167,13 @@ async function candidatesFor(
     needsHome(path) ? homeOf(ctx.machineFiles, machine) : Promise.resolve(undefined),
   ])
   return fileRefCandidates(path, resolvedRoots, home)
+}
+
+export async function revealInFileManager(ctx: Context, conversationId: string, target: ReturnType<typeof resolveRefTarget>) {
+  const { machine, cleanNode, targetPath } = target
+  const paths = await candidatesFor(ctx, conversationId, machine, cleanNode, targetPath)
+  if (!paths.length) throw new Error(t(NS, "fileRef.notFound", { path: targetPath }))
+  await ctx.machineFiles.revealPath(machine, paths)
 }
 
 function formatReadError(path: string, err: unknown): string {

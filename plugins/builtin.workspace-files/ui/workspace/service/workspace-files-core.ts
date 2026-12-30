@@ -442,6 +442,9 @@ export class WorkspaceFilesCore implements WorkspaceFilesService {
 
   isDirLoading = (rootId: string, dir: string): boolean => this.cache.isDirLoading(rootId, dir)
 
+  directoryError = (rootId: string, dir: string) => this.cache.directoryError(rootId, dir)
+  fileError = (rootId: string, path: string, versionId?: string) => this.cache.fileError(rootId, path, versionId)
+  diffError = (rootId: string, path: string, scope: GitChangeScope) => this.cache.diffError(rootId, path, scope)
   versionsStatus = (rootId: string, path: string): WorkspaceLoadStatus => this.cache.versionsStatus(rootId, path)
 
   contentStatus = (rootId: string, path: string, versionId?: string): WorkspaceLoadStatus =>

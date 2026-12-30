@@ -133,6 +133,10 @@ export interface WorkspaceFilesService {
   /** 指定目录是否仍在首次加载中。 */
   isDirLoading?(rootId: string, dir: string): boolean
   /** 指定文件的版本历史加载状态。 */
+  /** 返回对应读取操作缓存的错误，随重试成功清除。 */
+  directoryError?(rootId: string, dir: string): string | undefined
+  fileError?(rootId: string, path: string, versionId?: string): string | undefined
+  diffError?(rootId: string, path: string, scope: GitChangeScope): string | undefined
   versionsStatus?(rootId: string, path: string): WorkspaceLoadStatus
   /** 指定文件版本内容的加载状态（避免异步返回前误闪「读不到这个版本」或断连误判为「不存在」）。 */
   contentStatus?(rootId: string, path: string, versionId?: string): WorkspaceLoadStatus
