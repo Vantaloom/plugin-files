@@ -109,7 +109,7 @@ export function ReviewTitle({ pr }: { pr: PullRequest }) {
           <span className="shrink-0 font-mono text-label text-muted-foreground">#{pr.number}</span>
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent className="min-w-44">
+      <ContextMenuContent menuTarget={{ kind: "review.view", id: String(pr.number), scope: pr.repo }} className="min-w-44">
         <ContextMenuItem onSelect={() => setReviewMode(pr.number, mode === "info" ? "chat" : "info")}>
           {mode === "info" ? <MessageSquareIcon /> : <InfoIcon />}
           {mode === "info" ? _t("mode.switchToChat") : _t("mode.switchToInfo")}

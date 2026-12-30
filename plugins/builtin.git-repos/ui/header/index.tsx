@@ -7,6 +7,7 @@ import { CopyIcon, ExternalLinkIcon, GitBranchIcon, GitPullRequestIcon } from "l
 import {
   ContextMenu,
   ContextMenuContent,
+  type ContextMenuTarget,
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@vantaloom/ui/components/context-menu"
@@ -31,6 +32,7 @@ function HeaderChip({
   className,
   onClick,
   menu,
+  menuTarget,
 }: {
   icon: React.ReactNode
   label: React.ReactNode
@@ -38,6 +40,7 @@ function HeaderChip({
   className?: string
   onClick?: () => void
   menu?: React.ReactNode
+  menuTarget: ContextMenuTarget
 }) {
   const button = (
     <button
@@ -65,7 +68,7 @@ function HeaderChip({
       <Hint label={title} side="bottom">
         <ContextMenuTrigger asChild>{button}</ContextMenuTrigger>
       </Hint>
-      <ContextMenuContent className="min-w-44">{menu}</ContextMenuContent>
+      <ContextMenuContent menuTarget={menuTarget} className="min-w-44">{menu}</ContextMenuContent>
     </ContextMenu>
   )
 }
@@ -83,6 +86,7 @@ function PullRequestsHeaderChip({
   return (
     <HeaderChip
       title={_t("chip.pr")}
+      menuTarget={{ kind: "git.header-pull", id: String(first) }}
       icon={<GitPullRequestIcon className="text-vivid-violet" />}
       label={<span className="tabular-nums">{pullRequests!.length}</span>}
       onClick={() => onOpenFirst(first)}
@@ -119,6 +123,7 @@ function BranchHeaderChip({ branch }: { branch: string | undefined }) {
   return (
     <HeaderChip
       title={_t("chip.branch")}
+      menuTarget={{ kind: "git.header-branch", id: branch }}
       icon={<GitBranchIcon />}
       label={<span className="font-mono">{branch}</span>}
       menu={

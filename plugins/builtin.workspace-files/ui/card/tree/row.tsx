@@ -325,7 +325,7 @@ export function FileTreeRow({
     <>
       <ContextMenu>
         <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
-        <ContextMenuContent>
+        <ContextMenuContent menuTarget={{ kind: "files.node", id: node.id, scope: root.id }}>
           {nodeMenuEntries({ ...menuEntryProps, menu: contextMenuPrimitives })}
         </ContextMenuContent>
       </ContextMenu>

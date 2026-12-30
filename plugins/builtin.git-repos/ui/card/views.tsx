@@ -321,7 +321,7 @@ function BranchRow({
           </div>
         </ContextMenuTrigger>
       </Hint>
-      <ContextMenuContent className="min-w-44">
+      <ContextMenuContent menuTarget={{ kind: "git.branch", id: branch.name, scope: repoName }} className="min-w-44">
         <ContextMenuItem onSelect={onShow}>
           <HistoryIcon />
           {_t("action.viewInHistory")}</ContextMenuItem>
@@ -471,7 +471,7 @@ function PullRowItem({
           </div>
         </ContextMenuTrigger>
       </Hint>
-      <ContextMenuContent className="min-w-44">
+      <ContextMenuContent menuTarget={{ kind: "git.pull", id: String(pull.number), scope: repoName }} className="min-w-44">
         <ContextMenuItem onSelect={() => onOpenPull(pull.number)}>
           <ExternalLinkIcon />
           {_t("action.openInTab")}

@@ -174,7 +174,7 @@ export function PullRequestTabView({ tab, groupId }: TabRenderProps) {
             </DropdownMenu>
           </TabHeader>
         </ContextMenuTrigger>
-        <ContextMenuContent className="min-w-44">
+        <ContextMenuContent menuTarget={{ kind: "review.tab", id: String(pr.number), scope: pr.repo }} className="min-w-44">
           <ContextMenuItem disabled={!pr.url} onSelect={openExternalPr}>
             <GithubIcon />
             {_t("action.openOnGithub")}</ContextMenuItem>

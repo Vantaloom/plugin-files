@@ -196,7 +196,7 @@ function ReviewRow({ pr, active, appearance, onOpen }: { pr: PullRequest; active
           </button>
         </ContextMenuTrigger>
       </Hint>
-      <ContextMenuContent className={MENU_CONTENT_CLASS}>
+      <ContextMenuContent menuTarget={{ kind: "review.item", id: String(pr.number), scope: pr.repo }} className={MENU_CONTENT_CLASS}>
         <ContextMenuItem onSelect={onOpen}>
           <GitPullRequestIcon />
           {_t("action.openReview")}</ContextMenuItem>

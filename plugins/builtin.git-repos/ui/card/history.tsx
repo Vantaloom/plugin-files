@@ -300,7 +300,7 @@ function HistoryCommitRow({
           </div>
         </ContextMenuTrigger>
       </Hint>
-      <ContextMenuContent className="min-w-44">
+      <ContextMenuContent menuTarget={{ kind: "git.commit", id: commit.hash, scope: repo.id }} className="min-w-44">
         <ContextMenuItem onSelect={() => onOpenCommit(commit.hash)}>
           <ExternalLinkIcon />
           {_t("action.viewDetails")}
