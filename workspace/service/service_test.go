@@ -23,6 +23,63 @@ import (
 	"vantaloom.dev/sdk/go/proc"
 )
 
+func TestDirectoryPermissionChange(t *testing.T) {
+	if runtime.GOOS != "linux" || os.Geteuid() == 0 {
+		t.Skip("requires Linux inotify and an unprivileged account")
+	}
+	root := t.TempDir()
+	restricted := filepath.Join(root, "restricted")
+	if err := os.Mkdir(restricted, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(root, "empty"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(restricted, 0); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(restricted, 0o700)
+
+	ctx := context.Background()
+	h := service.NewHandler(ctx, "")
+	defer h.Close()
+	reg, err := h.RegisterWorkspaceRoot(ctx, connect.NewRequest(&wfv1.RegisterWorkspaceRootRequest{Path: root}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := func(dir string) (*wfv1.ListWorkspaceDirectoryResponse, error) {
+		res, err := h.ListWorkspaceDirectory(ctx, connect.NewRequest(&wfv1.ListWorkspaceDirectoryRequest{
+			RootId: reg.Msg.Root.Id, Dir: dir,
+		}))
+		if err != nil {
+			return nil, err
+		}
+		return res.Msg, nil
+	}
+	if res, err := list(""); err != nil || len(res.Entries) != 2 {
+		t.Fatalf("parent = %v, %v", res, err)
+	}
+	if res, err := list("empty"); err != nil || !res.Exists || len(res.Entries) != 0 {
+		t.Fatalf("empty = %v, %v", res, err)
+	}
+	if res, err := list("missing"); err != nil || res.Exists {
+		t.Fatalf("missing = %v, %v", res, err)
+	}
+	if _, err := list("restricted"); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("want permission denied, got %v", err)
+	}
+	if err := os.Chmod(restricted, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); {
+		if res, err := list("restricted"); err == nil && res.Exists {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("directory still inaccessible after permissions restored")
+}
+
 func TestExtreme300kFilesArenaGCAnd100kEventStorm(t *testing.T) {
 	const totalFiles = 300_000
 	paths := make([]string, totalFiles)

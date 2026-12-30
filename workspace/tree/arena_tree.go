@@ -48,6 +48,8 @@ type ArenaTree struct {
 	// Pointer-free map (`noscan` buckets in Go runtime!) mapping hash64(dirPath) -> nodeIdx.
 	dirIndex   map[uint64]uint32
 	collisions map[uint64][]uint32
+	// Only failed scans need an error. Keep the common FlatNode pointer-free.
+	dirErrors map[uint32]error
 
 	totalFiles   uint64
 	totalFolders uint64
@@ -61,6 +63,7 @@ type scannedChild struct {
 type scannedDirResult struct {
 	relDir   string
 	children []scannedChild
+	err      error
 }
 
 // BuildFromDisk scans `rootPath` concurrently with `.gitignore` prefix pruning, symlink loop immunity,
@@ -98,7 +101,7 @@ func BuildFromDisk(rootPath string, matcher *IgnoreMatcher) *ArenaTree {
 	for w := 0; w < workers; w++ {
 		go func() {
 			for j := range jobCh {
-				rawEntries, _ := readDirRawFast(j.absDir)
+				rawEntries, err := readDirRawFast(j.absDir)
 				children := make([]scannedChild, 0, len(rawEntries))
 				var subJobs []job
 
@@ -137,6 +140,7 @@ func BuildFromDisk(rootPath string, matcher *IgnoreMatcher) *ArenaTree {
 					dirResults = append(dirResults, scannedDirResult{
 						relDir:   j.relDir,
 						children: children,
+						err:      err,
 					})
 				}
 				mu.Unlock()
@@ -306,9 +310,20 @@ func packArenaTree(dirResults []scannedDirResult) *ArenaTree {
 		return cand, true
 	}
 
+	var dirErrors map[uint32]error
 	for _, dr := range dirResults {
 		parentIdx, ok := lookupDirNode(dr.relDir)
-		if !ok || len(dr.children) == 0 {
+		if !ok {
+			continue
+		}
+		if dr.err != nil {
+			if dirErrors == nil {
+				dirErrors = make(map[uint32]error)
+			}
+			dirErrors[parentIdx] = dr.err
+			continue
+		}
+		if len(dr.children) == 0 {
 			continue
 		}
 		firstOffset := uint32(childIndices.Len())
@@ -347,6 +362,7 @@ func packArenaTree(dirResults []scannedDirResult) *ArenaTree {
 		strings:      strArena,
 		dirIndex:     dirIndex,
 		collisions:   collisions,
+		dirErrors:    dirErrors,
 		totalFiles:   totalFiles,
 		totalFolders: totalFolders,
 	}
@@ -379,15 +395,18 @@ func (t *ArenaTree) findDirIdx(relDir string) (uint32, bool) {
 }
 
 // ListDir returns a single directory layer in O(childCount) time from the pointer-free Arena.
-func (t *ArenaTree) ListDir(relDir string) ([]*wfv1.WorkspaceEntry, bool) {
+func (t *ArenaTree) ListDir(relDir string) ([]*wfv1.WorkspaceEntry, bool, error) {
 	norm := strings.Trim(strings.ReplaceAll(relDir, `\`, "/"), "/")
 	dirIdx, ok := t.findDirIdx(norm)
 	if !ok {
-		return nil, false
+		return nil, false, nil
+	}
+	if err := t.dirErrors[dirIdx]; err != nil {
+		return nil, false, err
 	}
 	dirNode := t.nodes.Get(dirIdx)
 	if dirNode.ChildCount == 0 || dirNode.FirstChild == noIndex {
-		return []*wfv1.WorkspaceEntry{}, true
+		return []*wfv1.WorkspaceEntry{}, true, nil
 	}
 
 	indices := t.childIndices.Slice()[dirNode.FirstChild : dirNode.FirstChild+dirNode.ChildCount]
@@ -404,5 +423,5 @@ func (t *ArenaTree) ListDir(relDir string) ([]*wfv1.WorkspaceEntry, bool) {
 			Kind: kind,
 		}
 	}
-	return out, true
+	return out, true, nil
 }

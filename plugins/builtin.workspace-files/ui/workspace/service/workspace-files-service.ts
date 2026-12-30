@@ -126,6 +126,9 @@ export class WorkspaceFilesServiceImpl extends Service implements WorkspaceFiles
   gitChanges = (rootId: string, scope: GitChangeScope): readonly FileChange[] => this.core.gitChanges(rootId, scope)
   isBootstrapping = (): boolean => this.core.isBootstrapping()
   isDirLoading = (rootId: string, dir: string): boolean => this.core.isDirLoading(rootId, dir)
+  directoryError = (rootId: string, dir: string) => this.core.directoryError(rootId, dir)
+  fileError = (rootId: string, path: string, versionId?: string) => this.core.fileError(rootId, path, versionId)
+  diffError = (rootId: string, path: string, scope: GitChangeScope) => this.core.diffError(rootId, path, scope)
   versionsStatus = (rootId: string, path: string): WorkspaceLoadStatus => this.core.versionsStatus(rootId, path)
   contentStatus = (rootId: string, path: string, versionId?: string): WorkspaceLoadStatus =>
     this.core.contentStatus(rootId, path, versionId)

@@ -37,3 +37,23 @@ func (h *Handler) OpenPath(_ context.Context, req *connect.Request[mfv1.OpenPath
 	}
 	return connect.NewResponse(&mfv1.OpenPathResponse{}), nil
 }
+
+// RevealPath 在文件所在的机器上查找工作区候选路径。定位不读取正文，也不执行文件。
+func (h *Handler) RevealPath(ctx context.Context, req *connect.Request[mfv1.RevealPathRequest]) (*connect.Response[mfv1.RevealPathResponse], error) {
+	for _, path := range req.Msg.GetPaths() {
+		if !filepath.IsAbs(path) {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("machine-files: absolute path required"))
+		}
+		if _, err := os.Stat(path); err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
+			return nil, connect.NewError(connectCodeFromDirErr(err), err)
+		}
+		if err := revealPath(ctx, path); err != nil {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+		}
+		return connect.NewResponse(&mfv1.RevealPathResponse{}), nil
+	}
+	return nil, connect.NewError(connect.CodeNotFound, errors.New("machine-files: file not found"))
+}

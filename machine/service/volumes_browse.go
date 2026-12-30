@@ -244,13 +244,14 @@ func (h *Handler) GetMachineMeta(_ context.Context, _ *connect.Request[mfv1.GetM
 	}
 
 	return connect.NewResponse(&mfv1.GetMachineMetaResponse{
-		OsArch:    runtime.GOOS + "/" + runtime.GOARCH,
-		Separator: sep,
-		HomePath:  home,
-		RootPath:  rootPath,
-		RootLabel: rootLabel,
-		Places:    places,
-		NodeId:    h.effectiveNodeID(),
+		OsArch:      runtime.GOOS + "/" + runtime.GOARCH,
+		Separator:   sep,
+		HomePath:    home,
+		RootPath:    rootPath,
+		RootLabel:   rootLabel,
+		Places:      places,
+		NodeId:      h.effectiveNodeID(),
+		FileManager: fileManagerName(),
 	}), nil
 }
 

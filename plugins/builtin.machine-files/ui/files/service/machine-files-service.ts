@@ -7,6 +7,7 @@ import {
   MachineFilesService as MachineFilesRpcService,
   OpenPathRequestSchema,
   ReadFileRequestSchema,
+  RevealPathRequestSchema,
   PlaceSection,
   type FsEntry as ProtoFsEntry,
   type FsPlace as ProtoFsPlace,
@@ -36,6 +37,7 @@ const PENDING_DIR: readonly FsEntry[] = Object.freeze([])
 const EMPTY_PLACES: readonly FsPlace[] = Object.freeze([])
 
 interface NodeMetaCache {
+  fileManager: string
   separator: "\\" | "/"
   home: string
   root: { path: string; label: string }
@@ -208,6 +210,7 @@ export class MachineFilesServiceImpl extends Service implements MachineFilesServ
         )
         this.failedMetaNodes.delete(cleanNode)
         const meta: NodeMetaCache = {
+          fileManager: res.fileManager,
           separator: res.separator === "/" ? "/" : "\\",
           home: res.homePath,
           root: { path: res.rootPath, label: res.rootLabel },
@@ -373,6 +376,15 @@ export class MachineFilesServiceImpl extends Service implements MachineFilesServ
       mime: res.mime || undefined,
       tooLarge: res.tooLarge,
     }
+  }
+
+  fileManager = (machine: MachineRef): string => this.ensureNodeMeta(machine.id)?.fileManager ?? ""
+
+  revealPath = async (machine: MachineRef, paths: string[]): Promise<void> => {
+    const nodeId = machine.id
+    await this.rpc().revealPath(create(RevealPathRequestSchema, { target: makeTarget(nodeId), paths }), {
+      headers: nodeHeaders(nodeId),
+    })
   }
 
   openWithSystem = async (machine: MachineRef, path: string): Promise<void> => {

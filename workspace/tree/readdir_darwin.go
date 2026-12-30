@@ -30,9 +30,6 @@ var darwinDirentBufPool = sync.Pool{
 func readDirRawFast(absDir string) ([]rawDirEntry, error) {
 	fd, err := syscall.Open(absDir, syscall.O_RDONLY|syscall.O_DIRECTORY|syscall.O_CLOEXEC, 0)
 	if err != nil {
-		if darwinPermOrMissing(err) {
-			return nil, nil
-		}
 		return nil, err
 	}
 	defer syscall.Close(fd)
@@ -47,9 +44,6 @@ func readDirRawFast(absDir string) ([]rawDirEntry, error) {
 		if rErr != nil {
 			if rErr == syscall.EINTR {
 				continue
-			}
-			if darwinPermOrMissing(rErr) {
-				return out, nil
 			}
 			return nil, rErr
 		}
@@ -101,8 +95,4 @@ func readDirRawFast(absDir string) ([]rawDirEntry, error) {
 		}
 	}
 	return out, nil
-}
-
-func darwinPermOrMissing(err error) bool {
-	return err == syscall.ENOENT || err == syscall.EACCES || err == syscall.EPERM || err == syscall.ENOTDIR || os.IsPermission(err) || os.IsNotExist(err)
 }

@@ -73,7 +73,8 @@ func readDirRawFast(absDir string) ([]rawDirEntry, error) {
 	)
 	handle := windows.Handle(r1)
 	if handle == windows.InvalidHandle {
-		if e1 == windows.ERROR_FILE_NOT_FOUND || e1 == windows.ERROR_PATH_NOT_FOUND || e1 == windows.ERROR_ACCESS_DENIED {
+		// A wildcard search with no matching children is an empty directory.
+		if e1 == windows.ERROR_FILE_NOT_FOUND {
 			return nil, nil
 		}
 		return nil, e1
@@ -97,7 +98,7 @@ func readDirRawFast(absDir string) ([]rawDirEntry, error) {
 			if ne == windows.ERROR_NO_MORE_FILES {
 				break
 			}
-			return out, nil
+			return nil, ne
 		}
 	}
 	return out, nil

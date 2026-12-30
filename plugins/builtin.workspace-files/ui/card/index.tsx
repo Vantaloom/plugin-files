@@ -29,7 +29,7 @@ import { t } from "@vantaloom/plugin-sdk/shared/i18n"
 import { NS, MESSAGES } from "./i18n"
 import { registerMessages } from "@vantaloom/plugin-sdk/shared/i18n"
 
-export const inject = ["shell", "ui", "tabs", "conversations", "workspaceFiles"]
+export const inject = ["shell", "ui", "tabs", "conversations", "workspaceFiles", "machineFiles"]
 
 export function apply(ctx: Context): void {
   ctx.effect(() => registerMessages(NS, MESSAGES))

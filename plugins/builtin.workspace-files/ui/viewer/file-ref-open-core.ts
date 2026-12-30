@@ -79,8 +79,8 @@ function normalizeCtxNode(ctx: Context, nodeId?: string | null): string {
   return ctx.backend?.normalizeNodeId ? ctx.backend.normalizeNodeId(nodeId) : (nodeId?.trim() || "local")
 }
 
-function resolveRefTarget(ctx: Context, groupId: string, rawPath: string) {
-  const convMachine = ctx.conversations.get(groupId)?.record?.machine || "local"
+export function resolveRefTarget(ctx: Context, groupId: string, rawPath: string, machineId?: string) {
+  const convMachine = machineId || ctx.conversations.get(groupId)?.record?.machine || "local"
   return parseFileRefTarget(rawPath, convMachine, (id) => normalizeCtxNode(ctx, id))
 }
 
@@ -169,6 +169,13 @@ async function candidatesFor(
   return fileRefCandidates(path, resolvedRoots, home)
 }
 
+export async function revealInFileManager(ctx: Context, conversationId: string, target: ReturnType<typeof resolveRefTarget>) {
+  const { machine, cleanNode, targetPath } = target
+  const paths = await candidatesFor(ctx, conversationId, machine, cleanNode, targetPath)
+  if (!paths.length) throw new Error(t(NS, "fileRef.notFound", { path: targetPath }))
+  await ctx.machineFiles.revealPath(machine, paths)
+}
+
 function formatReadError(path: string, err: unknown): string {
   return t(NS, "fileRef.readError", { path, reason: err instanceof Error ? err.message : String(err) })
 }
@@ -209,10 +216,10 @@ export function resolveFileTabWorkspaceRoot(
   const rawPath = typeof params?.path === "string" ? params.path : ""
   const paramRootId = typeof params?.rootId === "string" ? params.rootId : ""
   const paramMachine = typeof params?.machine === "string" ? params.machine : undefined
-  const explicitRoot = paramRootId ? roots.find((r) => r.id === paramRootId) : undefined
   const candidateRoots = paramMachine ? roots.filter((r) => (r.machine || "local") === paramMachine) : roots
+  const explicitRoot = paramRootId ? candidateRoots.find((r) => r.id === paramRootId) : undefined
   const inRoot = explicitRoot ?? (isAbsPath(rawPath) ? rootContaining(rawPath, candidateRoots) : undefined)
-  const root = inRoot ?? candidateRoots[0]
+  const root = inRoot ?? (paramRootId ? undefined : candidateRoots[0])
   return { rawPath, paramMachine, inRoot, root }
 }
 

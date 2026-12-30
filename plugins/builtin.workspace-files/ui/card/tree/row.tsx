@@ -329,6 +329,11 @@ export function FileTreeRow({
           {nodeMenuEntries({ ...menuEntryProps, menu: contextMenuPrimitives })}
         </ContextMenuContent>
       </ContextMenu>
+      {isExpanded && isFolder && node.directoryError && (
+        <div role="alert" className="break-all py-1 pr-2 text-label text-destructive" style={{ paddingLeft: paddingLeft + 40 }}>
+          {node.directoryError}
+        </div>
+      )}
       {isExpanded && isFolder && isLoading && visibleChildren.length === 0 && (
         <div
           className="py-1 text-label text-muted-foreground"

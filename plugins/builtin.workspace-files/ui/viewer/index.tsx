@@ -15,12 +15,16 @@ import {
   type ComposerCommandSource,
   CONVERSATION_EVENTS,
   CONVERSATION_LISTS,
+  CONVERSATION_SLOTS,
+  type ConversationFileMenuContext,
   type LocalImageLoaderEntry,
 } from "@vantaloom/plugin-sdk/plugins/conversation/extension-points"
 import { FileTypeIcon } from "../modules/workspace-files/api"
 import { FILE_VERSION_SOURCES, type FileVersionSourceEntry } from "../modules/workspace-files/extension-points"
 
 import { agentHistoryVersions } from "./agent-history-versions"
+import { FileManagerAction } from "./file-manager-action"
+import { buildFileTabOpenOptions } from "./file-ref-open-core"
 import { searchWorkspaceFiles } from "./at-files"
 import { openFileRef, revealFileRef, resolveLocalImageUrl } from "./file-ref-open"
 import { ChangesTabView } from "./changes-tab"
@@ -55,6 +59,10 @@ export const fileTabs = {
       search: (query, { conversationId }) => searchWorkspaceFiles(ctx.workspaceFiles, conversationId, query),
     })
     ctx.effect(() => registerMessages(NS, MESSAGES))
+    ctx.ui.contributeSlot<ConversationFileMenuContext>(CONVERSATION_SLOTS.fileMenu, {
+      id: "workspace-files.reveal",
+      render: (target) => <FileManagerAction {...target} />,
+    })
     ctx.ui.contribute<FileVersionSourceEntry>(FILE_VERSION_SOURCES, agentHistoryVersions(ctx))
     for (const previewer of BUILTIN_PREVIEWERS) ctx.ui.contribute<FilePreviewerEntry>(FILE_PREVIEWERS, previewer)
     for (const list of BUILTIN_QUICK_LISTS) ctx.ui.contribute<FileQuickListEntry>(FILE_QUICK_LISTS, list)
@@ -73,7 +81,12 @@ export const fileTabs = {
     ctx.on(CONVERSATION_EVENTS.openFile, (groupId, file) => {
       const path = file.path ?? file.name
       ctx.tabs.setPaneOpen(true)
-      ctx.tabs.open(groupId, "file", { key: path, params: { path } })
+      ctx.tabs.open(groupId, "file", buildFileTabOpenOptions({
+        path,
+        machine: file.machineId,
+        rootId: file.rootId,
+        normalizeNodeId: (id) => ctx.backend.normalizeNodeId(id),
+      }))
     })
     // 回复里的文件引用、产物的源文件、行内本地图片（L68、L88）：点的时候才找，找不到提示（file-ref-open.ts）。
     ctx.on(CONVERSATION_EVENTS.openFileRef, (groupId, ref) => void openFileRef(ctx, groupId, ref))

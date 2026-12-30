@@ -214,6 +214,8 @@ test("MEDIUM-2: FileTab openHere preserves rootId, machine, and qualified tab ke
   const resolvedRemote = resolveFileTabWorkspaceRoot(roots, remoteOpenHere.params, isAbs)
   assert.equal(resolvedRemote.root?.id, "node-peer-b:ws-remote")
   assert.equal(resolvedRemote.root?.machine, "node-peer-b")
+  const stale = { ...remoteOpenHere.params, rootId: roots[0]!.id }
+  assert.equal(resolveFileTabWorkspaceRoot(roots, stale, isAbs).root, undefined)
 
   // 2. Navigating via openHere inside local root keeps unqualified key and omits params.machine
   const localOpenHere = buildFileTabOpenOptions({

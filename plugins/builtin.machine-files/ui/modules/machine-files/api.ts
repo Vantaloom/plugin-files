@@ -88,6 +88,9 @@ export interface MachineFilesService {
   readFile(machine: MachineRef, path: string): Promise<MachineFileContent>
   /** 用这台机器上的系统默认程序打开一个文件（绝对路径）；不存在或打不开时抛出原因。 */
   openWithSystem(machine: MachineRef, path: string): Promise<void>
+  /** 目标机器的文件管理器。无桌面或对端尚未支持定位时返回空值。 */
+  fileManager(machine: MachineRef): string
+  revealPath(machine: MachineRef, paths: string[]): Promise<void>
 }
 
 declare module "cordis" {

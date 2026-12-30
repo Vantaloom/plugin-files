@@ -21,7 +21,7 @@
     "process"
   ],
   "requires": {
-    "official.conversations": "3.2.0"
+    "official.conversations": "3.3.7"
   },
   "plugins": [
     "builtin.workspace-files",

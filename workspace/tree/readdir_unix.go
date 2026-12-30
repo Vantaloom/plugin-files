@@ -16,9 +16,6 @@ type rawDirEntry struct {
 func readDirRawFast(absDir string) ([]rawDirEntry, error) {
 	entries, err := os.ReadDir(absDir)
 	if err != nil {
-		if os.IsPermission(err) || os.IsNotExist(err) {
-			return nil, nil
-		}
 		return nil, err
 	}
 	out := make([]rawDirEntry, 0, len(entries))

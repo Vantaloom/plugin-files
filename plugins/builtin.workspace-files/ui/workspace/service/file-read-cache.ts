@@ -269,7 +269,8 @@ export class WorkspaceFileReadCache {
         }
       },
       () => {
-        if (this.dirCache.get(key) === PENDING_DIR) this.dirCache.delete(key)
+        this.dirCache.delete(key)
+        this.missingDirs.delete(key)
       }
     )
   }
@@ -415,6 +416,20 @@ export class WorkspaceFileReadCache {
     const key = this.dirKey(rootId, normDirRel(dir))
     if (this.missingDirs.has(key)) return false
     return this.inflightDirs.has(key) && !this.dirCache.has(key)
+  }
+
+  directoryError(rootId: string, dir: string) {
+    return this.dirErrors.get(this.dirKey(rootId, normDirRel(dir)))
+  }
+
+  fileError(rootId: string, path: string, versionId?: string) {
+    const rel = normFileRel(path)
+    return this.contentErrors.get(this.contentKey(rootId, versionId || WORKING_VERSION, rel))
+      ?? this.versionsErrors.get(`${rootId}::${rel}`)
+  }
+
+  diffError(rootId: string, path: string, scope: GitChangeScope) {
+    return this.diffErrors.get(`${rootId}::${scope}::0::${normFileRel(path)}`)
   }
 
   versionsStatus(rootId: string, path: string): WorkspaceLoadStatus {
