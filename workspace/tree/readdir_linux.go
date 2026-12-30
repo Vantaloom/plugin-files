@@ -31,9 +31,6 @@ var linuxDirentBufPool = sync.Pool{
 func readDirRawFast(absDir string) ([]rawDirEntry, error) {
 	fd, err := syscall.Open(absDir, syscall.O_RDONLY|syscall.O_DIRECTORY|syscall.O_CLOEXEC, 0)
 	if err != nil {
-		if errorsIsPermOrMissing(err) {
-			return nil, nil
-		}
 		return nil, err
 	}
 	defer syscall.Close(fd)
@@ -48,9 +45,6 @@ func readDirRawFast(absDir string) ([]rawDirEntry, error) {
 		if gErr != nil {
 			if gErr == syscall.EINTR {
 				continue
-			}
-			if errorsIsPermOrMissing(gErr) {
-				return out, nil
 			}
 			return nil, gErr
 		}
@@ -97,8 +91,4 @@ func readDirRawFast(absDir string) ([]rawDirEntry, error) {
 		}
 	}
 	return out, nil
-}
-
-func errorsIsPermOrMissing(err error) bool {
-	return err == syscall.ENOENT || err == syscall.EACCES || err == syscall.EPERM || err == syscall.ENOTDIR || os.IsPermission(err) || os.IsNotExist(err)
 }

@@ -171,7 +171,10 @@ export function RootBranch({
                 {labels.loading}
               </div>
             )}
-            {!loadingSet.has(root.id) && visibleNodes.length === 0 && (
+            {root.directoryError && (
+              <div role="alert" className="break-all px-3 py-1 text-label text-destructive">{root.directoryError}</div>
+            )}
+            {!root.directoryError && !loadingSet.has(root.id) && visibleNodes.length === 0 && (
               <EmptyState compact description={hasSearch ? labels.noResults : labels.empty} />
             )}
             <ChunkedRows

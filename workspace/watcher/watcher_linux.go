@@ -169,10 +169,11 @@ func StartRecursiveWatch(ctx context.Context, rootPath string, ignore *tree.Igno
 						}
 					}
 
-					if isDir && (mask&(syscall.IN_CREATE|syscall.IN_MOVED_TO) != 0) && name != "" && name != ".git" {
+					// A directory that just became readable had no watches of its own.
+					if isDir && mask&(syscall.IN_CREATE|syscall.IN_MOVED_TO|syscall.IN_ATTRIB) != 0 && name != "" && name != ".git" {
 						enrollTree(filepath.Join(rootPath, filepath.FromSlash(rel)), rel)
 					}
-					if rel == "" {
+					if rel == "" || (isDir && mask&syscall.IN_ATTRIB != 0) {
 						coalescer.RecordOverflow()
 					} else {
 						coalescer.RecordPath(rel)

@@ -140,7 +140,10 @@ func (h *Handler) ListWorkspaceDirectory(_ context.Context, req *connect.Request
 	}
 	t := mr.treePtr.Load()
 	rev := mr.revision.Load()
-	entries, exists := t.ListDir(req.Msg.Dir)
+	entries, exists, err := t.ListDir(req.Msg.Dir)
+	if err != nil && !os.IsNotExist(err) {
+		return nil, connect.NewError(ioErrToConnectCode(err), err)
+	}
 	if !exists {
 		return connect.NewResponse(&wfv1.ListWorkspaceDirectoryResponse{
 			Exists:       false,

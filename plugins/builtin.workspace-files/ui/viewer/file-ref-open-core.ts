@@ -216,10 +216,10 @@ export function resolveFileTabWorkspaceRoot(
   const rawPath = typeof params?.path === "string" ? params.path : ""
   const paramRootId = typeof params?.rootId === "string" ? params.rootId : ""
   const paramMachine = typeof params?.machine === "string" ? params.machine : undefined
-  const explicitRoot = paramRootId ? roots.find((r) => r.id === paramRootId) : undefined
   const candidateRoots = paramMachine ? roots.filter((r) => (r.machine || "local") === paramMachine) : roots
+  const explicitRoot = paramRootId ? candidateRoots.find((r) => r.id === paramRootId) : undefined
   const inRoot = explicitRoot ?? (isAbsPath(rawPath) ? rootContaining(rawPath, candidateRoots) : undefined)
-  const root = inRoot ?? candidateRoots[0]
+  const root = inRoot ?? (paramRootId ? undefined : candidateRoots[0])
   return { rawPath, paramMachine, inRoot, root }
 }
 

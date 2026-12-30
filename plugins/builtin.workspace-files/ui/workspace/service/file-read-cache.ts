@@ -269,7 +269,8 @@ export class WorkspaceFileReadCache {
         }
       },
       () => {
-        if (this.dirCache.get(key) === PENDING_DIR) this.dirCache.delete(key)
+        this.dirCache.delete(key)
+        this.missingDirs.delete(key)
       }
     )
   }

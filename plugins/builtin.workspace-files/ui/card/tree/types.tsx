@@ -25,6 +25,7 @@ type FileTreeNode = {
   path: string
   kind?: FileTreeNodeKind
   children?: FileTreeNode[]
+  directoryError?: string
   hasChildren?: boolean
   icon?: React.ReactNode
   badge?: React.ReactNode
@@ -52,6 +53,7 @@ type FileTreeRoot = {
   title?: string
   readonly?: boolean
   children: FileTreeNode[]
+  directoryError?: string
 }
 
 /**

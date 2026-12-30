@@ -24,6 +24,7 @@ import { FILE_VERSION_SOURCES, type FileVersionSourceEntry } from "../modules/wo
 
 import { agentHistoryVersions } from "./agent-history-versions"
 import { FileManagerAction } from "./file-manager-action"
+import { buildFileTabOpenOptions } from "./file-ref-open-core"
 import { searchWorkspaceFiles } from "./at-files"
 import { openFileRef, revealFileRef, resolveLocalImageUrl } from "./file-ref-open"
 import { ChangesTabView } from "./changes-tab"
@@ -80,7 +81,12 @@ export const fileTabs = {
     ctx.on(CONVERSATION_EVENTS.openFile, (groupId, file) => {
       const path = file.path ?? file.name
       ctx.tabs.setPaneOpen(true)
-      ctx.tabs.open(groupId, "file", { key: path, params: { path } })
+      ctx.tabs.open(groupId, "file", buildFileTabOpenOptions({
+        path,
+        machine: file.machineId,
+        rootId: file.rootId,
+        normalizeNodeId: (id) => ctx.backend.normalizeNodeId(id),
+      }))
     })
     // 回复里的文件引用、产物的源文件、行内本地图片（L68、L88）：点的时候才找，找不到提示（file-ref-open.ts）。
     ctx.on(CONVERSATION_EVENTS.openFileRef, (groupId, ref) => void openFileRef(ctx, groupId, ref))

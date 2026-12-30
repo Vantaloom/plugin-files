@@ -41,6 +41,7 @@ import {
   type FilesToolbarContext,
 } from "../modules/companion-files/extension-points"
 import { useRevealRequest } from "./reveal"
+import { FileManagerItem } from "../viewer/file-manager-action"
 import { FileTreePanel, type FileTreeNode, type FileTreeRoot } from "./tree/file-tree"
 import type { FileTreeMenuPrimitives } from "./tree/types"
 import { EmptyState } from "@vantaloom/plugin-sdk/shared/empty-state"
@@ -95,14 +96,21 @@ function buildTree(
   changes: ReadonlyMap<string, FileChange>,
   onlyChanged: boolean,
   open: ReadonlySet<string> | null,
+  loadingIds: string[],
   multiRoot = false
 ): FileTreeRoot {
   const byPath = new Map<string, FileTreeNode>()
   const top: FileTreeNode[] = []
   const childrenOf = (dir: string): FileTreeNode[] => (dir ? byPath.get(dir)!.children! : top)
 
-  const walk = (dir: string) => {
-    for (const entry of service.list(root.id, dir) ?? []) {
+  const walk = (dir: string): string | undefined => {
+    const entries = service.list(root.id, dir)
+    const error = service.directoryError?.(root.id, dir)
+    if (error) return error
+    if (service.isDirLoading?.(root.id, dir)) {
+      loadingIds.push(dir ? makeTreeNodeId(root.id, dir, multiRoot) : root.id)
+    }
+    for (const entry of entries ?? []) {
       const nid = makeTreeNodeId(root.id, entry.path, multiRoot)
       const ro = Boolean(root.readOnly)
       const node: FileTreeNode =
@@ -111,10 +119,12 @@ function buildTree(
           : { id: nid, name: entry.name, path: entry.path, kind: "file", ...(ro ? { readonly: true } : {}) }
       byPath.set(entry.path, node)
       childrenOf(dir).push(node)
-      if (entry.kind === "folder" && (open === null || open.has(nid) || open.has(entry.path))) walk(entry.path)
+      if (entry.kind === "folder" && (open === null || open.has(nid) || open.has(entry.path))) {
+        node.directoryError = walk(entry.path)
+      }
     }
   }
-  walk("")
+  const directoryError = walk("")
 
   // 变更里有、树里还没有的：补上（中间缺的文件夹也补）。文件夹只是没走到（没展开）就不是「已删掉」的灰行。
   const ensureFolder = (dir: string): void => {
@@ -177,6 +187,7 @@ function buildTree(
     name: root.scratchpad ? t(NS, "root.scratchpad") : root.name,
     path: root.displayPath,
     title: root.displayPath,
+    directoryError,
     readonly: Boolean(root.readOnly),
     children: top,
   }
@@ -313,9 +324,10 @@ function FilesTree({
   )
   // 搜索时整棵树都要走（要在没展开的文件夹里找）；平时只走展开了的。
   const openDirs = React.useMemo(() => (query ? null : new Set(expanded)), [query, expanded])
-  const roots = React.useMemo(
-    () =>
-      workspaceRoots.map((wr, idx) => {
+  const { roots, loadingIds } = React.useMemo(
+    () => {
+      const loadingIds: string[] = []
+      const roots = workspaceRoots.map((wr, idx) => {
         const chMap =
           idx === 0
             ? primaryChangeMap
@@ -332,9 +344,12 @@ function FilesTree({
           chMap,
           settings.onlyChanged && settings.showChanges,
           openDirs,
+          loadingIds,
           multiRoot
         )
-      }),
+      })
+      return { roots, loadingIds }
+    },
     // tick：文件服务变了要重算
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [service, workspaceRoots, primaryChangeMap, settings.onlyChanged, settings.showChanges, settings.source, tick, openDirs, multiRoot]
@@ -397,8 +412,20 @@ function FilesTree({
 
   const fullPathFor = React.useCallback((wr: WorkspaceRoot, path: string) => {
     const separator = wr.displayPath.includes("\\") ? "\\" : "/"
-    return path ? `${wr.displayPath}${separator}${path.split("/").join(separator)}` : wr.displayPath
+    const base = wr.displayPath.replace(/[\\/]$/, "")
+    return path ? `${base}${separator}${path.split("/").join(separator)}` : wr.displayPath
   }, [])
+
+  function fileManagerItem(wr: WorkspaceRoot, path: string, { Item }: FileTreeMenuPrimitives) {
+    const machineId = ctx.backend.normalizeNodeId(wr.machine)
+    return (
+      <FileManagerItem
+        Item={Item}
+        machineId={machineId}
+        reveal={() => ctx.machineFiles.revealPath({ id: machineId }, [fullPathFor(wr, path)])}
+      />
+    )
+  }
 
   const resolveWsRoot = React.useCallback(
     (nodeOrRootId: string): WorkspaceRoot => {
@@ -433,31 +460,20 @@ function FilesTree({
     [settings.limitFolders, settings.limitThreshold, settings.limitRows]
   )
 
-  const directoryState = React.useMemo(() => {
-    let loading = false
-    let error: string | undefined
-    const check = (rootId: string, dir: string) => {
-      if (service.isDirLoading?.(rootId, dir)) loading = true
-      else error ??= service.directoryError?.(rootId, dir)
-    }
-    const roots = new Set(workspaceRoots.map((wr) => wr.id))
-    for (const id of roots) check(id, "")
-    for (const id of expanded) {
-      if (roots.has(id)) continue
-      const { rootId, relPath } = splitTreeNodeId(id, root.id)
-      if (roots.has(rootId) && relPath) check(rootId, relPath)
-    }
-    return { loading, error }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [service, workspaceRoots, expanded, root.id, tick])
+  function openFile(groupId: string, wr: WorkspaceRoot, node: FileTreeNode) {
+    ctx.emit(CONVERSATION_EVENTS.openFile, groupId, {
+      name: node.name,
+      path: multiRoot ? fullPathFor(wr, node.path) : node.path,
+      machineId: wr.machine,
+      rootId: wr.id,
+    })
+  }
 
   return (
     <div ref={panelRef} className="relative flex min-h-0 flex-1 flex-col">
-      <OverlayLoadingBar active={directoryState.loading} />
-      {directoryState.error ? (
-        <div role="alert" className="break-all px-3 py-1 text-label text-destructive">{directoryState.error}</div>
-      ) : null}
+      <OverlayLoadingBar active={loadingIds.length > 0} />
       <FileTreePanel
+        loadingIds={loadingIds}
         roots={roots}
         showToolbar={false}
         showSearch={false}
@@ -523,8 +539,7 @@ function FilesTree({
         onOpenNode={(node, treeRoot) => {
           if (node.kind === "folder" || node.ghost || !conversationId) return
           const wr = rootById.get(treeRoot.id) ?? resolveWsRoot(node.id)
-          const openPath = multiRoot ? fullPathFor(wr, node.path) : node.path
-          ctx.emit(CONVERSATION_EVENTS.openFile, conversationId, { name: node.name, path: openPath })
+          openFile(conversationId, wr, node)
         }}
         buildRootDragPayload={(treeRoot): WorkbenchDragPayload | null => {
           const wr = rootById.get(treeRoot.id) ?? root
@@ -545,7 +560,6 @@ function FilesTree({
           const fp = fullPathFor(wr, node.path)
           const token = fileTokenRaw(fp, isFolder)
           if (!token) return null
-          const openPath = multiRoot ? fp : node.path
           return {
             id: `file-node:${node.id}`,
             title: node.name,
@@ -560,11 +574,8 @@ function FilesTree({
                   if (!ctx.tabs.getLayout().fits) {
                     ctx.tabs.setPeek(true)
                   }
-                  ctx.emit(CONVERSATION_EVENTS.openFile, groupId, {
-                    name: node.name,
-                    path: openPath,
-                  })
-                  ctx.shell.record("files", `拖拽在标签页打开文件 -> ${openPath}`)
+                  openFile(groupId, wr, node)
+                  ctx.shell.record("files", `拖拽在标签页打开文件 -> ${fp}`)
                 }
               : undefined,
           }
@@ -582,14 +593,18 @@ function FilesTree({
             })
           ctx.shell.record("files", `复制路径 ${fp}`)
         }}
+        renderRootMenuExtras={(treeRoot, menu) => {
+          const wr = rootById.get(treeRoot.id)
+          return wr && fileManagerItem(wr, "", menu)
+        }}
         renderNodeMenuExtras={(node, treeRoot, menu: FileTreeMenuPrimitives) => {
           const target = actionTarget(node, treeRoot)
           const shown = actions.filter((action) => !action.when || action.when(target))
-          if (shown.length === 0) return null
           const { Item, Separator } = menu
           return (
             <>
-              <Separator />
+              {!node.ghost && fileManagerItem(target.root, node.path, menu)}
+              {shown.length > 0 && <Separator />}
               {shown.map((action) => {
                 const Icon = action.icon
                 return (
