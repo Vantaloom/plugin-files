@@ -7,6 +7,8 @@ import * as React from "react"
 import { AgentMarkdown } from "@vantaloom/plugin-sdk/plugins/conversation-flow/api"
 import { FileTypeIcon } from "../modules/workspace-files/api"
 import { ImageViewer } from "@vantaloom/plugin-sdk/shared/media/image-viewer"
+import { VideoPlayer } from "@vantaloom/plugin-sdk/shared/media/video-player"
+import { EmptyState } from "@vantaloom/plugin-sdk/shared/empty-state"
 import { svgIntrinsicSize } from "@vantaloom/plugin-sdk/shared/media/media-format"
 
 import { CodeView } from "./code-view"
@@ -72,6 +74,12 @@ export function BinaryPreview({ path, content }: { path: string; content: { size
   )
 }
 
+function VideoPreview({ path, content, active }: FilePreviewProps) {
+  const _t = useT(NS)
+  if (!content.url) return <EmptyState description={_t("machineFile.tooLarge", { size: formatSize(content.size) })} />
+  return <VideoPlayer src={content.url} name={baseName(path)} mime={content.mime} active={active} />
+}
+
 function CodePreview({ path, content, focusLine, focusKey }: FilePreviewProps) {
   return <CodeView text={content.text ?? ""} path={path} focusLine={focusLine} focusKey={focusKey} />
 }
@@ -114,6 +122,13 @@ export const BUILTIN_PREVIEWERS: FilePreviewerEntry[] = [
     fill: true,
     match: (_path, content) => content.kind === "image",
     render: (props) => <ImagePreview {...props} />,
+  },
+  {
+    id: "video",
+    order: 35,
+    fill: true,
+    match: (_path, content) => content.kind === "binary" && Boolean(content.mime?.startsWith("video/")),
+    render: (props) => <VideoPreview {...props} />,
   },
   {
     id: "binary",

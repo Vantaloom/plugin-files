@@ -141,11 +141,7 @@ export function WorkspaceFoldersChip({
                 className={cn(CONTEXT_SECTION_LABEL_CLASS, "flex items-center gap-1.5")}
               >
                 <MonitorIcon className="size-3 shrink-0 stroke-[1.75]" />
-                <span className="truncate">
-                  {group.host.isLocal
-                    ? _t("host.localNamed", { name: group.host.name })
-                    : group.host.name}
-                </span>
+                <span className="truncate">{group.host.name}</span>
               </div>
               {group.folders.length === 0 ? (
                 <div className="px-2.5 py-1 text-label text-muted-foreground/70">

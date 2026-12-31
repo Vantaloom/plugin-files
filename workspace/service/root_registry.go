@@ -388,7 +388,7 @@ func (h *Handler) ListWorkspaceRoots(ctx context.Context, req *connect.Request[w
 	conv := strings.TrimSpace(req.Msg.GetConversationId())
 	origin := h.requestOriginNode(ctx, req.Header())
 	// The conversation's scratchpad and agent-native directories follow the user's folders.
-	if conv != "" && h.scratchpads != nil && h.allowLocalScratchpad(ctx, origin, conv) {
+	if conv != "" && h.scratchpads != nil && h.allowScratchpad(ctx, origin, conv, false) {
 		mr, err := h.scratchpadRoot(ctx, conv)
 		if err != nil {
 			return nil, connect.NewError(connect.CodeUnavailable, err)

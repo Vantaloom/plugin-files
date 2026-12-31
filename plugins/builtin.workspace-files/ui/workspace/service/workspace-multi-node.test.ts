@@ -46,6 +46,50 @@ test("qualifyFrontendRootId & splitQualifiedRootId: preserves local IDs and qual
   })
 })
 
+test("没有工作文件夹时也按会话传入的宿主同步并订阅草稿区", async () => {
+  const calls: Array<[string | undefined, string | undefined, string[]]> = []
+  const subscriptions: string[] = []
+  const rpc = {
+    async syncWorkspaceRoots(
+      req: { meta?: { targetNodeId?: string }; paths: string[] },
+      opts?: { headers?: Record<string, string> }
+    ) {
+      calls.push([req.meta?.targetNodeId, opts?.headers?.["X-Vantaloom-Node-Id"], req.paths])
+      return create(SyncWorkspaceRootsResponseSchema, {
+        roots: [{ id: "scratch", scratchpad: true }],
+      })
+    },
+    async listWorkspaceDirectory() {
+      return create(ListWorkspaceDirectoryResponseSchema, { exists: true })
+    },
+    async *watchWorkspace(_: unknown, opts: { signal: AbortSignal }) {
+      await new Promise<void>((resolve) => opts.signal.addEventListener("abort", () => resolve(), { once: true }))
+    },
+  } as unknown as WorkspaceRpcClient
+  const core = new WorkspaceFilesCore({
+    isLiveV3: () => true,
+    rpc: () => rpc,
+    normalizeNodeId,
+    conversationNodeId: () => "local",
+    subscribeRootsTopic: (node) => {
+      subscriptions.push(node)
+      return () => {}
+    },
+    recordAudit: () => {},
+    toastError: (msg) => assert.fail(msg),
+  })
+  try {
+    await core.syncConversationRootsAsync("conv-remote", [], "node-b")
+    assert.deepEqual(calls, [["node-b", "node-b", []]])
+    assert.deepEqual(subscriptions, ["node-b"])
+    assert.equal(core.roots("conv-remote")[0]?.id, "node-b:scratch")
+    await core.syncConversationRootsAsync("conv-local", [], LOCAL_CANONICAL)
+    assert.equal(core.roots("conv-local")[0]?.id, "scratch")
+  } finally {
+    core.dispose()
+  }
+})
+
 test("WorkspaceFilesCore [MEDIUM-1]: mounts /srv/app with identical serverRootId on local and node-b without collision", async () => {
   const dirCalls: Array<{ nodeId: string; rootId: string; header?: string }> = []
   const readCalls: Array<{ nodeId: string; rootId: string; path: string; header?: string }> = []

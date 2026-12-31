@@ -81,7 +81,7 @@ export interface FileContent {
   kind: FileContentKind
   /** 文字内容（kind = text）。 */
   text?: string
-  /** 图片能直接放进 <img src> 的地址（kind = image）。 */
+  /** 可直接预览的图片或视频地址。视频保留 binary 类型并携带 video/* MIME。 */
   url?: string
   /** 字节数。 */
   size: number
@@ -110,8 +110,8 @@ export interface WorkspaceFilesService {
   roots(conversationId: string | null): readonly WorkspaceRoot[]
   /** 首次打开会话、异步根列表尚未返回时等待拉取完成并返回工作根（文件引用与行内图片首帧解析用）。 */
   ensureRoots?(conversationId: string | null): Promise<readonly WorkspaceRoot[]>
-  /** 将会话当前选中的可访问文件夹列表同步为工作区根（实时驱动右侧文件树与 Git 扫描）。 */
-  syncConversationRoots?(conversationId: string, folderUris: readonly string[]): void
+  /** 同步选中的文件夹，并从会话宿主获取草稿区和智能体目录。未选文件夹时也要传宿主。 */
+  syncConversationRoots?(conversationId: string, folderUris: readonly string[], ownerNodeId?: string): void
   /** 所有已绑定会话工作区根及其 Git 脏状态的聚合签名（驱动 git-repos 自动重扫与状态刷新）。 */
   allBoundRootsSignature?(): string
   /** 一层目录（dir 相对工作根，"" = 根）；没有这个目录给 undefined。 */

@@ -86,9 +86,9 @@ func (h *Handler) authorizeRawTransferCaller(ctx context.Context, hdr http.Heade
 	return "", localCaller, nil
 }
 
-// allowLocalScratchpad prevents cross-machine or non-local conversation requests from leaking orphan local
-// `session-files` scratchpad folders and `fsnotify` watchers on remote machines.
-func (h *Handler) allowLocalScratchpad(ctx context.Context, originNode, convID string) bool {
+// The workspace browser may request a hosted conversation from a peer. Raw transfers
+// must never use a peer's scratchpad as an implicit transfer root.
+func (h *Handler) allowScratchpad(ctx context.Context, originNode, convID string, forRawTransfer bool) bool {
 	if h == nil || strings.TrimSpace(convID) == "" {
 		return false
 	}
@@ -97,16 +97,12 @@ func (h *Handler) allowLocalScratchpad(ctx context.Context, originNode, convID s
 	checker := h.convExists
 	h.mu.RUnlock()
 
-	if trimmedOrigin := strings.TrimSpace(originNode); trimmedOrigin != "" && !node.IsLocal(trimmedOrigin, selfID) {
-		return false
+	if !node.IsLocal(strings.TrimSpace(originNode), selfID) || !node.IsLocal(strings.TrimSpace(node.OriginNodeFrom(ctx)), selfID) {
+		if forRawTransfer || checker == nil {
+			return false
+		}
 	}
-	if ctxOrigin := strings.TrimSpace(node.OriginNodeFrom(ctx)); ctxOrigin != "" && !node.IsLocal(ctxOrigin, selfID) {
-		return false
-	}
-	if checker != nil && !checker(ctx, convID) {
-		return false
-	}
-	return true
+	return checker == nil || checker(ctx, convID)
 }
 
 func (m *uploadManager) abortConversation(convID string) int {

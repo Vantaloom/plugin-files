@@ -37,6 +37,55 @@ func (r *countingScratchpadResolver) ResolveScratchpad(_ context.Context, convID
 	return dir, nil
 }
 
+func TestHostedWorkspaceAuxiliaryRootsFromBothEnds(t *testing.T) {
+	ctx := context.Background()
+	h := service.NewHandler(ctx, "")
+	defer h.Close()
+	scratch := &countingScratchpadResolver{baseDir: t.TempDir()}
+	h.SetScratchpadResolver(scratch)
+	peer := node.WithOriginNode(ctx, "peer")
+	list := func(ctx context.Context, id string) []*wfv1.WorkspaceRootItem {
+		t.Helper()
+		res, err := h.ListWorkspaceRoots(ctx, connect.NewRequest(&wfv1.ListWorkspaceRootsRequest{ConversationId: id}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Msg.Roots
+	}
+	if len(list(peer, "hosted")) != 0 {
+		t.Fatal("remote caller without ownership checker received a scratchpad")
+	}
+	h.SetLocalConversationChecker("host", func(_ context.Context, id string) bool { return id == "hosted" })
+	if len(list(peer, "elsewhere")) != 0 || len(list(ctx, "elsewhere")) != 0 || scratch.calls.Load() != 0 {
+		t.Fatal("created scratchpad on a non-host")
+	}
+	dir := t.TempDir()
+	req := connect.NewRequest(&wfv1.SyncWorkspaceRootsRequest{ConversationId: "hosted", Paths: []string{dir}})
+	req.Header().Set(node.HeaderOriginNode, "peer")
+	synced, err := h.SyncWorkspaceRoots(ctx, req)
+	if err != nil || len(synced.Msg.Roots) != 2 || !synced.Msg.Roots[1].Scratchpad {
+		t.Fatalf("remote sync missing host scratchpad: %v %v", synced, err)
+	}
+	native := t.TempDir()
+	_, err = h.SetConversationAgentRoots(ctx, connect.NewRequest(&wfv1.SetConversationAgentRootsRequest{
+		ConversationId: "hosted",
+		Roots: []*wfv1.AgentNativeRootSpec{{Path: native, Label: "Codex · generated_images", ReadOnly: true}},
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, origin := range []context.Context{ctx, peer} {
+		roots := list(origin, "hosted")
+		if len(roots) != 3 || roots[0].DisplayPath != dir || roots[1].Id != synced.Msg.Roots[1].Id ||
+			!roots[2].AgentNative || !roots[2].ReadOnly || roots[2].DisplayPath != native {
+			t.Fatalf("unexpected roots: %v", roots)
+		}
+	}
+	if scratch.calls.Load() != 1 {
+		t.Fatal("expected one shared scratchpad")
+	}
+}
+
 func TestL96R2RawCallerAuthOwnershipHardeningReadOnlyOverwriteAndNoScratchpadLeak(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

@@ -244,11 +244,11 @@ export class WorkspaceFilesCore implements WorkspaceFilesService {
     return `${convParts.join(";")}||${rootParts.join("||")}`
   }
 
-  syncConversationRoots = (conversationId: string, folderUris: readonly string[]): void => {
-    void this.syncConversationRootsAsync(conversationId, folderUris)
+  syncConversationRoots = (conversationId: string, folderUris: readonly string[], ownerNodeId?: string): void => {
+    void this.syncConversationRootsAsync(conversationId, folderUris, ownerNodeId)
   }
 
-  async syncConversationRootsAsync(conversationId: string, folderUris: readonly string[]): Promise<void> {
+  async syncConversationRootsAsync(conversationId: string, folderUris: readonly string[], ownerNodeId?: string): Promise<void> {
     if (!conversationId || !this.deps.isLiveV3()) return
 
     const seq = (this.syncSeqByConv.get(conversationId) ?? 0) + 1
@@ -278,12 +278,10 @@ export class WorkspaceFilesCore implements WorkspaceFilesService {
         }
       }
     }
-    const convNode = this.deps.conversationNodeId(conversationId)
-    if (nodeOrder.length === 0 || !pathsByNode.has(convNode)) {
-      if (!pathsByNode.has(convNode)) {
-        pathsByNode.set(convNode, [])
-        nodeOrder.unshift(convNode)
-      }
+    const convNode = this.normalizeNode(ownerNodeId ?? this.deps.conversationNodeId(conversationId))
+    if (!pathsByNode.has(convNode)) {
+      pathsByNode.set(convNode, [])
+      nodeOrder.unshift(convNode)
     }
     for (const nodeId of nodeOrder) {
       this.ensureRootsTopicSubscribed(nodeId)

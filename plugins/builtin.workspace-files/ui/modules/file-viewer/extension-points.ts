@@ -49,6 +49,8 @@ declare module "cordis" {
 }
 
 export interface FilePreviewProps {
+  /** 标签切到后台时暂停媒体。 */
+  active?: boolean
   /** 文件所在的工作根（会话产物这类不在工作区里的内容没有）。 */
   root?: WorkspaceRoot
   /** 相对工作根、用 `/` 分隔（没有工作根时是文件名）。 */

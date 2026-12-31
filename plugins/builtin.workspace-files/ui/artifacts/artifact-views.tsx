@@ -5,11 +5,11 @@
 //     （打开的是交付时读的源文件），查看器 / 播放器加载失败时也给这两个。
 
 import * as React from "react"
-import { ExternalLinkIcon, FolderSearchIcon } from "lucide-react"
+import { CodeXmlIcon, ExternalLinkIcon, FolderSearchIcon } from "lucide-react"
 
 import { Button } from "@vantaloom/ui/components/button"
 import { toast } from "@vantaloom/ui/components/sonner"
-import { type TabRenderProps, useWorkbench } from "@vantaloom/workbench-kernel"
+import { type TabRenderProps, useContributions, useWorkbench } from "@vantaloom/workbench-kernel"
 
 import { CONVERSATION_EVENTS } from "@vantaloom/plugin-sdk/plugins/conversation/extension-points"
 import {
@@ -21,6 +21,8 @@ import {
   useConversationArtifactsReady,
 } from "@vantaloom/plugin-sdk/plugins/conversation-data/api"
 import { FilePreview } from "../modules/file-viewer/api"
+import { FILE_PREVIEWERS, type FilePreviewerEntry } from "../modules/file-viewer/extension-points"
+import { useUiState } from "@vantaloom/plugin-sdk/plugins/settings/api"
 import { useMachineFiles } from "../../../builtin.machine-files/ui/modules/machine-files/api"
 import { MoreToggle, NewTabSectionTitle } from "@vantaloom/plugin-sdk/plugins/tabs/api"
 import { NEW_TAB_ITEM_ATTR, type NewTabSectionContext } from "@vantaloom/plugin-sdk/plugins/tabs/extension-points"
@@ -32,10 +34,13 @@ import { FadingImage } from "@vantaloom/plugin-sdk/shared/media/fading-image"
 import { ImageViewer, type ImageViewerAction } from "@vantaloom/plugin-sdk/shared/media/image-viewer"
 import { svgIntrinsicSize } from "@vantaloom/plugin-sdk/shared/media/media-format"
 import { VideoPlayer } from "@vantaloom/plugin-sdk/shared/media/video-player"
-import { TabHeader, TabHeaderTitle } from "@vantaloom/plugin-sdk/shared/tab-header"
+import { TabHeader, TabHeaderButton, TabHeaderSpacer, TabHeaderTitle } from "@vantaloom/plugin-sdk/shared/tab-header"
 import { t, useT } from "@vantaloom/plugin-sdk/shared/i18n"
 
 import { canOpenArtifactWithLocalSystem } from "./artifact-source-guard"
+import { isHtml, isVideo, previewPath } from "./artifact-preview"
+import { NS as FILE_VIEWER_NS } from "../viewer/i18n"
+import { decodeFlag } from "../viewer/ui-state"
 import { NS } from "./i18n"
 
 /** 分区收起时显示几个。 */
@@ -53,7 +58,6 @@ function formatBytes(bytes: number): string {
 }
 
 const isSvg = (artifact: ConversationArtifact) => artifact.mimeType === "image/svg+xml" || /\.svg$/i.test(artifact.name)
-const isHtml = (artifact: ConversationArtifact) => artifact.kind === "html" || /\.html?$/i.test(artifact.name)
 const isVisual = (artifact: ConversationArtifact) => artifact.kind === "image" || isHtml(artifact) || isSvg(artifact)
 
 /** 分区卡片上的缩略：看得见的产物画出内容（HTML 缩成四分之一），其余是彩色文件图标 + 类型。 */
@@ -143,7 +147,7 @@ export function ArtifactsSection({ groupId, query, open }: NewTabSectionContext)
 
 /** 产物内容 → 文件标签页预览器认的那份内容（文字类；图片、视频由共用的查看器 / 播放器画）。 */
 function previewContent(artifact: ConversationArtifact, content: ArtifactContentState): FileContent | undefined {
-  const base = { path: artifact.name, versionId: String(artifact.updatedAt), size: artifact.byteLength, mime: artifact.mimeType }
+  const base = { path: previewPath(artifact), versionId: String(artifact.updatedAt), size: artifact.byteLength, mime: artifact.mimeType }
   if (content.text !== undefined) return { ...base, kind: "text", text: content.text }
   return undefined
 }
@@ -233,27 +237,33 @@ function ArtifactImage({ artifact, content, groupId }: { artifact: ConversationA
 const isImageArtifact = (artifact: ConversationArtifact) =>
   isSvg(artifact) || artifact.kind === "image" || (artifact.mimeType?.startsWith("image/") ?? false)
 
+const artifactViewState = { namespace: "builtin.workspace-files.artifact-preview", backendOnly: true }
+
 export function ArtifactTabView({ tab, groupId, active }: TabRenderProps) {
   const _t = useT(NS)
+  const fileLabel = useT(FILE_VIEWER_NS)
   const id = typeof tab.params?.id === "string" ? tab.params.id : ""
   const conversationId = typeof tab.params?.conversationId === "string" ? tab.params.conversationId : groupId
   const artifacts = useConversationArtifacts(conversationId)
   const ready = useConversationArtifactsReady(conversationId)
   const artifact = artifacts.find((a) => a.id === id)
-  // 「file」类（PDF、Office、压缩包……）画不出来：不读内容，直接给文件信息。
-  const content = useArtifactContent(artifact && artifact.kind !== "file" ? id : undefined, conversationId)
+  const infoOnly = artifact?.kind === "file" && !isVideo(artifact) && !isHtml(artifact)
+  const content = useArtifactContent(artifact && !infoOnly ? id : undefined, conversationId)
+  const previewers = useContributions<FilePreviewerEntry>(FILE_PREVIEWERS)
+  const [raw, setRaw] = useUiState(artifactViewState, JSON.stringify([conversationId, id]), decodeFlag)
   const name = artifact?.name ?? artifactTabTitle(tab.params)
 
+  let canToggle = false
   let body: React.ReactNode
   if (!artifact) {
     body = ready ? <EmptyState description={_t("artifact.missing")} /> : <PanelLoadingState label={_t("artifact.loading")} />
-  } else if (artifact.kind === "file") {
+  } else if (infoOnly) {
     body = <ArtifactFileInfo artifact={artifact} groupId={groupId} />
   } else if (content.loading) {
     body = <PanelLoadingState label={_t("artifact.loading")} detail={artifact.name} />
   } else if (content.error) {
     body = <EmptyState description={_t("artifact.readError", { reason: content.error })} />
-  } else if (content.url && (artifact.kind === "video" || artifact.mimeType?.startsWith("video/"))) {
+  } else if (content.url && isVideo(artifact)) {
     // 共用的视频播放器（L70）：放不了的格式照实显示原因，下面给下载与定位 / 用系统程序打开。
     body = (
       <VideoPlayer
@@ -270,8 +280,9 @@ export function ArtifactTabView({ tab, groupId, active }: TabRenderProps) {
     body = <ArtifactImage key={`${artifact.id}@${artifact.updatedAt}`} artifact={artifact} content={content} groupId={groupId} />
   } else {
     const preview = previewContent(artifact, content)
+    canToggle = Boolean(preview && previewers.find((entry) => entry.match(preview.path, preview))?.rendered)
     body = preview ? (
-      <FilePreview key={`${artifact.id}@${artifact.updatedAt}`} path={artifact.name} content={preview} />
+      <FilePreview key={`${artifact.id}@${artifact.updatedAt}`} path={preview.path} content={preview} raw={raw} />
     ) : (
       <ArtifactFileInfo artifact={artifact} groupId={groupId} />
     )
@@ -281,6 +292,18 @@ export function ArtifactTabView({ tab, groupId, active }: TabRenderProps) {
     <div className="flex min-h-0 flex-1 flex-col">
       <TabHeader>
         <TabHeaderTitle icon={<FileTypeIcon name={name} />}>{name}</TabHeaderTitle>
+        {canToggle ? (
+          <>
+            <TabHeaderSpacer />
+            <TabHeaderButton
+              label={fileLabel(raw ? "file.showRendered" : "file.showSource")}
+              pressed={raw}
+              onClick={() => setRaw((previous) => !previous)}
+            >
+              <CodeXmlIcon />
+            </TabHeaderButton>
+          </>
+        ) : null}
       </TabHeader>
       <div className="min-h-0 flex-1 overflow-auto bg-background">{body}</div>
     </div>

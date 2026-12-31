@@ -61,6 +61,8 @@ export class WorkspaceFileReadCache {
   readonly contentCache = new Map<string, FileContent | undefined>()
   readonly contentErrors = new Map<string, string>()
   readonly inflightContents = new Map<string, Promise<void>>()
+  private readonly staleContents = new Set<string>()
+  private generation = 0
 
   readonly versionsCache = new Map<string, readonly FileVersion[]>()
   readonly versionsErrors = new Map<string, string>()
@@ -108,12 +110,15 @@ export class WorkspaceFileReadCache {
       const active = inflight.get(key)
       if (active) return active
     }
+    const generation = this.generation
     const p = (async () => {
       try {
         await execute()
+        if (generation !== this.generation) return
         this.cooldown.delete(errors, domain, key)
         this.deps.emit()
       } catch (err) {
+        if (generation !== this.generation) return
         onError?.()
         this.cooldown.set(errors, domain, key, err)
         this.deps.emit()
@@ -155,6 +160,9 @@ export class WorkspaceFileReadCache {
   }
 
   reset(): void {
+    this.generation++
+    this.staleContents.clear()
+    this.inflightContents.clear()
     this.dirCache.clear()
     this.missingDirs.clear()
     this.watchedDirsByRoot.clear()
@@ -186,11 +194,6 @@ export class WorkspaceFileReadCache {
 
   invalidateGitForRoot(rootId: string): void {
     this.bumpGitDirty(rootId)
-    const workingPrefix = `${rootId}::${WORKING_VERSION}::`
-    for (const k of [...this.contentCache.keys()]) {
-      if (k.startsWith(workingPrefix)) this.contentCache.delete(k)
-    }
-    this.cooldown.clearPrefix(workingPrefix, [[this.contentErrors, "content"]])
 
     const rootPrefix = `${rootId}::`
     const activeVersionPaths: string[] = []
@@ -219,9 +222,21 @@ export class WorkspaceFileReadCache {
 
   handleDeltaEvent(rootId: string, fullRescan: boolean, changedDirs: readonly string[], gitDirty: boolean): void {
     const activeDirs = this.watchedDirsByRoot.get(rootId)
+    // 监看会把子目录合并到祖先。只标记可能变化的工作版本，打开的标签后台核对，保留旧正文。
+    if (fullRescan || changedDirs.length) {
+      const prefix = `${rootId}::${WORKING_VERSION}::`
+      const dirs = changedDirs.map(normDirRel)
+      const keys = new Set([...this.contentCache.keys(), ...this.inflightContents.keys(), ...this.contentErrors.keys()])
+      for (const key of keys) {
+        if (!key.startsWith(prefix)) continue
+        const path = key.slice(prefix.length)
+        if (!fullRescan && !dirs.some((dir) => !dir || dir === "." || path.startsWith(dir + "/"))) continue
+        this.cooldown.delete(this.contentErrors, "content", key)
+        this.staleContents.add(key)
+      }
+    }
     if (fullRescan) {
       this.cooldown.clearPrefix(`${rootId}::`, [[this.dirErrors, "dir"]])
-      this.cooldown.clearPrefix(`${rootId}::${WORKING_VERSION}::`, [[this.contentErrors, "content"]])
       if (activeDirs && activeDirs.size > 0) {
         for (const d of activeDirs) void this.fetchDir(rootId, d, true)
       } else {
@@ -235,6 +250,7 @@ export class WorkspaceFileReadCache {
       }
     }
     if (gitDirty) this.invalidateGitForRoot(rootId)
+    else if (fullRescan || changedDirs.length) this.deps.emit()
   }
 
   fetchDir(rootId: string, dir: string, force = false): Promise<void> {
@@ -277,6 +293,11 @@ export class WorkspaceFileReadCache {
 
   fetchContent(rootId: string, path: string, verId: string, force = false): Promise<void> {
     const key = this.contentKey(rootId, verId, path)
+    const active = this.inflightContents.get(key)
+    if (active && !force) return active
+    this.staleContents.delete(key)
+    const generation = this.generation
+    const previous = this.contentCache.get(key)
     const nodeId = this.deps.nodeForRoot(rootId)
     const serverRootId = this.wireRootId(rootId)
     return this.runFetch(key, force, this.inflightContents, this.contentErrors, "content", async () => {
@@ -289,6 +310,7 @@ export class WorkspaceFileReadCache {
         }),
         { headers: nodeHeaders(nodeId) }
       )
+      if (generation !== this.generation || this.contentCache.get(key) !== previous) return
       if (!res.exists) {
         this.contentCache.set(key, undefined)
         return
@@ -299,15 +321,21 @@ export class WorkspaceFileReadCache {
           : res.kind === WorkspaceContentKind.BINARY
             ? "binary"
             : "text"
-      this.contentCache.set(key, {
+      const next: FileContent = {
         path: res.path || path,
         versionId: res.versionId || verId,
         kind,
         text: kind === "text" || res.text ? res.text : undefined,
-        url: kind === "image" ? res.dataUrl : undefined,
+        url: kind === "image" || res.mime?.startsWith("video/") ? res.dataUrl || undefined : undefined,
         size: Number(res.byteSize),
         mime: res.mime || undefined,
-      })
+      }
+      if (previous && previous.path === next.path && previous.versionId === next.versionId &&
+          previous.kind === next.kind && previous.mime === next.mime && previous.size === next.size &&
+          previous.text === next.text && previous.url === next.url) return
+      this.contentCache.set(key, next)
+    }, () => {
+      if (this.contentCache.get(key) === previous) this.contentCache.delete(key)
     })
   }
 
@@ -376,10 +404,11 @@ export class WorkspaceFileReadCache {
     const normPath = normFileRel(path)
     const ver = versionId || WORKING_VERSION
     const key = this.contentKey(rootId, ver, normPath)
-    if (this.contentCache.has(key)) return this.contentCache.get(key)
-    if (!this.deps.isConnected() || this.cooldown.isCooling(this.contentErrors, "content", key)) return undefined
-    void this.fetchContent(rootId, normPath, ver)
-    return undefined
+    if ((!this.contentCache.has(key) || this.staleContents.has(key)) &&
+        this.deps.isConnected() && !this.cooldown.isCooling(this.contentErrors, "content", key)) {
+      void this.fetchContent(rootId, normPath, ver)
+    }
+    return this.contentCache.get(key)
   }
 
   versions(rootId: string, path: string): readonly FileVersion[] {

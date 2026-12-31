@@ -79,6 +79,76 @@ test("WorkspaceFileReadCache: returns 'error' on disconnect or RPC failure witho
   assert.equal(cache.read("r1", "src/index.ts")?.text, "export const ok = 1\n")
 })
 
+test("重连后旧连接的迟到正文不能填入新缓存", async () => {
+  const rpc = {
+    async readWorkspaceFile() {
+      return create(ReadWorkspaceFileResponseSchema, { exists: true, kind: WorkspaceContentKind.TEXT, text: "old" })
+    },
+  } as unknown as WorkspaceRpcClient
+  const cache = new WorkspaceFileReadCache({
+    isConnected: () => true,
+    rpc: () => rpc,
+    nodeForRoot: () => "peer",
+    emit: () => {},
+  })
+  const previous = cache.fetchContent("r1", "page.html", WORKING_VERSION)
+  cache.reset()
+  await previous
+  assert.equal(cache.contentCache.size, 0)
+  assert.equal(cache.contentErrors.size, 0)
+})
+
+test("远端目录变化只后台核对受影响的工作版本，连续通知、删除和重建不丢失", async () => {
+  let text = "old"
+  let reads = 0
+  const rpc = {
+    async readWorkspaceFile() {
+      reads++
+      return create(ReadWorkspaceFileResponseSchema, { exists: !!text, kind: WorkspaceContentKind.TEXT, text })
+    },
+    async listWorkspaceDirectory() {
+      return { exists: true, entries: [] }
+    },
+  } as unknown as WorkspaceRpcClient
+  const cache = new WorkspaceFileReadCache({
+    isConnected: () => true,
+    rpc: () => rpc,
+    nodeForRoot: () => "peer",
+    emit: () => {},
+  })
+  const root = "peer::workspace"
+  const path = "docs/sub/page.html"
+  const read = () => cache.read(root, path)
+  const settle = () => Promise.all(cache.inflightContents.values())
+  await cache.fetchContent(root, path, WORKING_VERSION)
+  const original = read()
+  cache.handleDeltaEvent(root, false, ["docs-old"], true)
+  cache.handleDeltaEvent(root, false, [], true)
+  assert.equal(read(), original)
+  assert.equal(reads, 1)
+  cache.handleDeltaEvent(root, false, ["docs/sub"], true)
+  assert.equal(read(), original)
+  await settle()
+  assert.equal(read(), original)
+  assert.equal(reads, 2)
+  cache.handleDeltaEvent(root, true, [], true)
+  assert.equal(read(), original)
+  text = "changed"
+  cache.handleDeltaEvent(root, false, ["docs"], false)
+  assert.equal(read(), original)
+  await settle()
+  read()
+  await settle()
+  assert.equal(read()?.text, "changed")
+  assert.equal(reads, 4)
+  for (text of ["", "back"]) {
+    cache.handleDeltaEvent(root, true, [], true)
+    read()
+    await settle()
+    assert.equal(read()?.text, text || undefined)
+  }
+})
+
 test("WorkspaceFileMutations: rolls back contentCache on write failure, refreshes parentRel(p) on remove/move failure, and toasts errors", async () => {
   const toasted: string[] = []
   const refreshedDirs: string[] = []
@@ -191,6 +261,31 @@ test("WorkspaceWatcherManager: schedules exponential-backoff reconnect on stream
   watcher.stopAll()
   assert.ok(cleared.includes(scheduled[1]!.id))
   assert.equal(watcher.activeWatchCount, 0)
+})
+
+test("视频数据地址能通过文件缓存，普通二进制和超限视频不生成播放地址", async () => {
+  const rpc = {
+    async readWorkspaceFile({ path }: { path: string }) {
+      const video = path.endsWith(".mp4")
+      return create(ReadWorkspaceFileResponseSchema, {
+        exists: true, path, kind: WorkspaceContentKind.BINARY,
+        mime: video ? "video/mp4" : "",
+        dataUrl: path === "large.mp4" ? "" : video ? "data:video/mp4;base64,AAEC" : "data:application/octet-stream;base64,AAEC",
+      })
+    },
+  } as unknown as WorkspaceRpcClient
+  const cache = new WorkspaceFileReadCache({
+    isConnected: () => true,
+    rpc: () => rpc,
+    nodeForRoot: () => "peer",
+    emit: () => {},
+  })
+  for (const path of ["clip.mp4", "large.mp4", "other.bin"]) {
+    await cache.fetchContent("r1", path, WORKING_VERSION)
+    const file = cache.read("r1", path)
+    assert.equal(file?.kind, "binary")
+    assert.equal(file?.url, path === "clip.mp4" ? "data:video/mp4;base64,AAEC" : undefined)
+  }
 })
 
 test("WorkspaceFileReadCache: transient errors self-heal after retry cooldown TTL or clearErrors(rootId)", async () => {
