@@ -259,6 +259,14 @@ func TestRealGitWorkspaceSecurityImageAndGitignorePrune(t *testing.T) {
 		t.Fatalf("unexpected LF normalization result: %+v err=%v", readRes, err)
 	}
 
+	if err := os.WriteFile(filepath.Join(repoDir, "clip.webm"), []byte{0, 1, 2}, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	clip, err := h.ReadWorkspaceFile(ctx, connect.NewRequest(&wfv1.ReadWorkspaceFileRequest{RootId: rootID, Path: "clip.webm"}))
+	if err != nil || clip.Msg.Mime != "video/webm" || clip.Msg.DataUrl != "data:video/webm;base64,AAEC" {
+		t.Fatalf("video: %+v %v", clip, err)
+	}
+
 	// 3. Verify zero-decode PNG image header dimensions
 	imgRes, err := h.ReadWorkspaceFile(ctx, connect.NewRequest(&wfv1.ReadWorkspaceFileRequest{
 		RootId: rootID,

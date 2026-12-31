@@ -95,7 +95,7 @@ export function HostSelectorChip({
         >
           {renderStatusDot(option.online)}
           <span className="min-w-0 flex-1 truncate">
-            {option.isLocal ? _t("host.localNamed", { name: option.name }) : option.name}
+            {option.name}
             {machineStateSuffix(option)}
           </span>
           <CheckIcon
@@ -162,7 +162,7 @@ export function HostSelectorChip({
                 >
                   {renderStatusDot(option.online)}
                   <span className="min-w-0 flex-1 truncate">
-                    {option.isLocal ? _t("host.localNamed", { name: option.name }) : option.name}
+                    {option.name}
                     {machineStateSuffix(option)}
                   </span>
                   <CheckIcon
@@ -191,9 +191,7 @@ export function HostSelectorChip({
             >
               {renderStatusDot(ownerHost?.online)}
               <span className="min-w-0 flex-1 truncate">
-                {ownerHost?.isLocal
-                  ? _t("host.localNamed", { name: ownerHost.name })
-                  : (ownerHost?.name ?? _t("chip.local"))}
+                {ownerHost?.name ?? _t("chip.local")}
               </span>
               <CheckIcon className="size-3.5 stroke-[2] text-foreground opacity-100" />
             </DropdownMenuItem>
@@ -218,7 +216,7 @@ export function HostSelectorChip({
                 >
                   {renderStatusDot(host.online)}
                   <span className="min-w-0 flex-1 truncate">
-                    {host.isLocal ? _t("host.localNamed", { name: host.name }) : host.name}
+                    {host.name}
                   </span>
                   <CheckIcon
                     className={cn(

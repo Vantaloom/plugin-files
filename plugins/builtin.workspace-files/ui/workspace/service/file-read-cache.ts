@@ -304,7 +304,7 @@ export class WorkspaceFileReadCache {
         versionId: res.versionId || verId,
         kind,
         text: kind === "text" || res.text ? res.text : undefined,
-        url: kind === "image" ? res.dataUrl : undefined,
+        url: kind === "image" || res.mime?.startsWith("video/") ? res.dataUrl || undefined : undefined,
         size: Number(res.byteSize),
         mime: res.mime || undefined,
       })

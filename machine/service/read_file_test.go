@@ -47,6 +47,13 @@ func TestReadFileForLookingAtIt(t *testing.T) {
 	if r, err := read(bin); err != nil || r.GetKind() != mfv1.MachineFileKind_MACHINE_FILE_KIND_BINARY || r.GetText() != "" {
 		t.Fatalf("binary: %+v %v", r, err)
 	}
+	video := filepath.Join(dir, "clip.MP4")
+	if err := os.WriteFile(video, []byte{0, 1, 2}, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := read(video); err != nil || r.GetMime() != "video/mp4" || r.GetDataUrl() != "data:video/mp4;base64,AAEC" {
+		t.Fatalf("video: %+v %v", r, err)
+	}
 	if r, err := read(filepath.Join(dir, "gone.png")); err != nil || r.GetExists() {
 		t.Fatalf("missing: %+v %v", r, err)
 	}

@@ -29,6 +29,7 @@ import { FileTypeIcon } from "../modules/workspace-files/api"
 import { EmptyState } from "@vantaloom/plugin-sdk/shared/empty-state"
 import { useT } from "@vantaloom/plugin-sdk/shared/i18n"
 import { ImageViewer, type ImageViewerAction } from "@vantaloom/plugin-sdk/shared/media/image-viewer"
+import { VideoPlayer } from "@vantaloom/plugin-sdk/shared/media/video-player"
 import { svgIntrinsicSize } from "@vantaloom/plugin-sdk/shared/media/media-format"
 import { MENU_CONTENT_CLASS } from "@vantaloom/plugin-sdk/shared/menu"
 import { TabHeader, TabHeaderButton, TabHeaderLead, TabHeaderSpacer } from "@vantaloom/plugin-sdk/shared/tab-header"
@@ -47,12 +48,14 @@ export function isAbsolutePath(path: string): boolean {
 }
 
 export function MachineFileTab({
+  active,
   groupId,
   path,
   machine: machineOverride,
   focusLine,
   focusKey,
 }: {
+  active: boolean
   groupId: string
   path: string
   machine?: string
@@ -125,6 +128,8 @@ export function MachineFileTab({
     body = <EmptyState description={_t("machineFile.gone")} />
   } else if (content.tooLarge) {
     body = <EmptyState description={_t("machineFile.tooLarge", { size: formatSize(content.size) })} />
+  } else if (content.url && content.mime?.startsWith("video/")) {
+    body = <VideoPlayer src={content.url} name={name} mime={content.mime} active={active} />
   } else if (content.kind === "image" && content.url) {
     body = (
       <ImageViewer

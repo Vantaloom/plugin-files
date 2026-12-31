@@ -193,6 +193,31 @@ test("WorkspaceWatcherManager: schedules exponential-backoff reconnect on stream
   assert.equal(watcher.activeWatchCount, 0)
 })
 
+test("视频数据地址能通过文件缓存，普通二进制和超限视频不生成播放地址", async () => {
+  const rpc = {
+    async readWorkspaceFile({ path }: { path: string }) {
+      const video = path.endsWith(".mp4")
+      return create(ReadWorkspaceFileResponseSchema, {
+        exists: true, path, kind: WorkspaceContentKind.BINARY,
+        mime: video ? "video/mp4" : "",
+        dataUrl: path === "large.mp4" ? "" : video ? "data:video/mp4;base64,AAEC" : "data:application/octet-stream;base64,AAEC",
+      })
+    },
+  } as unknown as WorkspaceRpcClient
+  const cache = new WorkspaceFileReadCache({
+    isConnected: () => true,
+    rpc: () => rpc,
+    nodeForRoot: () => "peer",
+    emit: () => {},
+  })
+  for (const path of ["clip.mp4", "large.mp4", "other.bin"]) {
+    await cache.fetchContent("r1", path, WORKING_VERSION)
+    const file = cache.read("r1", path)
+    assert.equal(file?.kind, "binary")
+    assert.equal(file?.url, path === "clip.mp4" ? "data:video/mp4;base64,AAEC" : undefined)
+  }
+})
+
 test("WorkspaceFileReadCache: transient errors self-heal after retry cooldown TTL or clearErrors(rootId)", async () => {
   let fakeNow = 1_000
   let shouldFail = true

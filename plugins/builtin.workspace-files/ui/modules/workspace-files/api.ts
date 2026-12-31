@@ -81,7 +81,7 @@ export interface FileContent {
   kind: FileContentKind
   /** 文字内容（kind = text）。 */
   text?: string
-  /** 图片能直接放进 <img src> 的地址（kind = image）。 */
+  /** 可直接预览的图片或视频地址。视频保留 binary 类型并携带 video/* MIME。 */
   url?: string
   /** 字节数。 */
   size: number

@@ -12,13 +12,14 @@ import (
 
 	"connectrpc.com/connect"
 
+	"vantaloom.dev/plugins/files/internal/filemedia"
 	commonv1 "vantaloom.dev/proto/gen/vantaloom/common/v1"
 	wfv1 "vantaloom.dev/proto/gen/vantaloom/plugins/workspace_files/v1"
 	"vantaloom.dev/sdk/go/arena"
 	"vantaloom.dev/sdk/go/fsutil"
 )
 
-const maxInlineFileBytes = fsutil.MaxInlineFileBytes // inline text/image guard
+const maxInlineFileBytes = fsutil.MaxInlineFileBytes
 
 func ValidateLeafName(name string) (string, error) {
 	trimmed := strings.TrimSpace(name)
@@ -213,6 +214,7 @@ func (h *Handler) ReadWorkspaceFile(ctx context.Context, req *connect.Request[wf
 				Path:      cleanRel,
 				VersionId: verID,
 				Kind:      wfv1.WorkspaceContentKind_WORKSPACE_CONTENT_KIND_BINARY,
+				Mime:      filemedia.VideoMIME(cleanRel),
 				ByteSize:  totalSize,
 			}), nil
 		}
@@ -239,6 +241,7 @@ func (h *Handler) ReadWorkspaceFile(ctx context.Context, req *connect.Request[wf
 				Path:      cleanRel,
 				VersionId: verID,
 				Kind:      wfv1.WorkspaceContentKind_WORKSPACE_CONTENT_KIND_BINARY,
+				Mime:      filemedia.VideoMIME(cleanRel),
 				ByteSize:  totalSize,
 			}), nil
 		}
@@ -269,13 +272,18 @@ func (h *Handler) ReadWorkspaceFile(ctx context.Context, req *connect.Request[wf
 		}), nil
 	}
 
-	if fsutil.LikelyBinary(data) {
+	if video := filemedia.VideoMIME(cleanRel); video != "" || fsutil.LikelyBinary(data) {
+		mediaType := video
+		if mediaType == "" {
+			mediaType = "application/octet-stream"
+		}
 		return connect.NewResponse(&wfv1.ReadWorkspaceFileResponse{
 			Exists:    true,
 			Path:      cleanRel,
 			VersionId: verID,
 			Kind:      wfv1.WorkspaceContentKind_WORKSPACE_CONTENT_KIND_BINARY,
-			DataUrl:   "data:application/octet-stream;base64," + base64.StdEncoding.EncodeToString(data),
+			Mime:      video,
+			DataUrl:   "data:" + mediaType + ";base64," + base64.StdEncoding.EncodeToString(data),
 			ByteSize:  totalSize,
 		}), nil
 	}

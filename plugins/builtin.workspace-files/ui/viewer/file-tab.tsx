@@ -100,6 +100,7 @@ export function FileTabView(props: TabRenderProps) {
     const focus = focusOf(props.tab.params)
     return (
       <MachineFileTab
+        active={props.active}
         groupId={props.groupId}
         path={rawPath}
         machine={paramMachine}
@@ -319,7 +320,7 @@ function FileTab({ tab, groupId, active, root, path }: TabRenderProps & { root: 
           {showRaw || !previewer ? (
             <CodeView text={content.text ?? ""} path={path} focusLine={focus?.line} focusKey={focus?.nonce} />
           ) : (
-            previewer.render({ root, path, content, focusLine: focus?.line, focusKey: focus?.nonce })
+            previewer.render({ root, path, content, active, focusLine: focus?.line, focusKey: focus?.nonce })
           )}
         </div>
       </div>
