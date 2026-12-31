@@ -113,8 +113,8 @@ export class WorkspaceFilesServiceImpl extends Service implements WorkspaceFiles
   roots = (conversationId: string | null): readonly WorkspaceRoot[] => this.core.roots(conversationId)
   ensureRoots = (conversationId: string | null): Promise<readonly WorkspaceRoot[]> => this.core.ensureRoots(conversationId)
   allBoundRootsSignature = (): string => this.core.allBoundRootsSignature()
-  syncConversationRoots = (conversationId: string, folderUris: readonly string[]): void =>
-    this.core.syncConversationRoots(conversationId, folderUris)
+  syncConversationRoots = (conversationId: string, folderUris: readonly string[], ownerNodeId?: string): void =>
+    this.core.syncConversationRoots(conversationId, folderUris, ownerNodeId)
   list = (rootId: string, dir: string): readonly FileEntry[] | undefined => this.core.list(rootId, dir)
   search = (rootId: string, query: string, limit = 30): Promise<readonly FileEntry[]> =>
     this.core.search(rootId, query, limit)

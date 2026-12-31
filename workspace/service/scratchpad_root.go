@@ -76,9 +76,9 @@ func (h *Handler) scratchpadRoot(ctx context.Context, convID string) (*managedRo
 }
 
 // withScratchpad appends the conversation's scratchpad root to a root list answered to the workbench. Without a
-// resolver (tests) or for non-local/cross-machine conversations, the list is returned as is.
+// resolver or for a conversation hosted elsewhere, the list is returned as is.
 func (h *Handler) withScratchpad(ctx context.Context, originNode, convID string, roots []*wfv1.WorkspaceRootItem) []*wfv1.WorkspaceRootItem {
-	if strings.TrimSpace(convID) == "" || !h.allowLocalScratchpad(ctx, originNode, convID) {
+	if !h.allowScratchpad(ctx, originNode, convID, false) {
 		return roots
 	}
 	h.mu.RLock()

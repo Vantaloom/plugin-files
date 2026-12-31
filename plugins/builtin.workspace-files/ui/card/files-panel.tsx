@@ -470,7 +470,8 @@ function FilesTree({
   }
 
   return (
-    <div ref={panelRef} className="relative flex min-h-0 flex-1 flex-col">
+    // 窄屏时文件树是标签浮层的打开入口，移向下一个文件时取消之前的延迟收起。
+    <div ref={panelRef} data-peek-anchor="tabs" className="relative flex min-h-0 flex-1 flex-col">
       <OverlayLoadingBar active={loadingIds.length > 0} />
       <FileTreePanel
         loadingIds={loadingIds}

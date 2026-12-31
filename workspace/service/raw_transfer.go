@@ -42,7 +42,7 @@ func resolveWorkspaceRoots(ctx context.Context, ws *Handler, originNode, convID,
 		}
 		ws.mu.RUnlock()
 	}
-	if len(roots) == 0 && ws != nil && trimmedConv != "" && ws.allowLocalScratchpad(ctx, originNode, trimmedConv) {
+	if len(roots) == 0 && ws != nil && trimmedConv != "" && ws.allowScratchpad(ctx, originNode, trimmedConv, true) {
 		if mr, err := ws.scratchpadRoot(ctx, trimmedConv); err == nil {
 			roots = append(roots, mr.absPath)
 		}

@@ -38,8 +38,8 @@ function ContextChipsSlot({ conversation }: ComposerSlotContext) {
   React.useEffect(() => {
     if (!conversation.id) return
     // 没选文件夹也同步一次（空列表）：回来的根目录里有这个会话的草稿区，文件卡片才看得到它。
-    workspaceFiles.syncConversationRoots?.(conversation.id, foldersKey ? foldersKey.split("\n") : [])
-  }, [conversation.id, foldersKey, workspaceFiles])
+    workspaceFiles.syncConversationRoots?.(conversation.id, foldersKey ? foldersKey.split("\n") : [], ownerHostId)
+  }, [conversation.id, foldersKey, ownerHostId, workspaceFiles])
 
   const handleHostsChange = React.useCallback(
     (nextHosts: string[]) => {
