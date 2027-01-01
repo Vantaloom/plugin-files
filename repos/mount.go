@@ -7,13 +7,12 @@ import (
 	"vantaloom.dev/plugins/files/repos/service"
 	"vantaloom.dev/proto/gen/vantaloom/plugins/git_repos/v1/git_reposv1connect"
 	"vantaloom.dev/sdk/go/plugin"
-	"vantaloom.dev/sdk/go/transport"
 )
 
 // Mount starts builtin.git-repos.
 func Mount(env plugin.RuntimeEnv, _ *plugin.Scope, mux *http.ServeMux) error {
 	svc := service.NewHandlerWithOptions(service.Options{NodeID: env.EffectiveNodeID()})
-	path, h := git_reposv1connect.NewGitReposServiceHandler(svc, transport.DefaultHandlerOptions()...)
+	path, h := git_reposv1connect.NewGitReposServiceHandler(svc, env.HandlerOptions()...)
 	mux.Handle(path, h)
 	return nil
 }

@@ -7,14 +7,13 @@ import (
 	"vantaloom.dev/plugins/files/machine/service"
 	"vantaloom.dev/proto/gen/vantaloom/plugins/machine_files/v1/machine_filesv1connect"
 	"vantaloom.dev/sdk/go/plugin"
-	"vantaloom.dev/sdk/go/transport"
 )
 
 // Mount starts builtin.machine-files.
 func Mount(env plugin.RuntimeEnv, _ *plugin.Scope, mux *http.ServeMux) error {
 	svc := service.NewHandlerWithDataDir(env.DataDir)
 	svc.SetNodeID(env.EffectiveNodeID())
-	path, h := machine_filesv1connect.NewMachineFilesServiceHandler(svc, transport.DefaultHandlerOptions()...)
+	path, h := machine_filesv1connect.NewMachineFilesServiceHandler(svc, env.HandlerOptions()...)
 	mux.Handle(path, h)
 	return nil
 }

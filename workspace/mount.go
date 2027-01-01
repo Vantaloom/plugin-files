@@ -20,7 +20,6 @@ import (
 	"vantaloom.dev/proto/gen/vantaloom/plugins/workspace_files/v1/workspace_filesv1connect"
 	"vantaloom.dev/sdk/go/convlife"
 	"vantaloom.dev/sdk/go/plugin"
-	"vantaloom.dev/sdk/go/transport"
 )
 
 func defaultWorkspacePath() string {
@@ -54,7 +53,7 @@ func Mount(env plugin.RuntimeEnv, scope *plugin.Scope, mux *http.ServeMux) error
 	}
 	scope.Effect("workspace-files.close", svc.Close)
 
-	wsPath, wsHandler := workspace_filesv1connect.NewWorkspaceFilesServiceHandler(svc, transport.DefaultHandlerOptions()...)
+	wsPath, wsHandler := workspace_filesv1connect.NewWorkspaceFilesServiceHandler(svc, env.HandlerOptions()...)
 	mux.Handle(wsPath, wsHandler)
 
 	capSvc := service.NewCapabilityHandler(svc)
@@ -65,7 +64,7 @@ func Mount(env plugin.RuntimeEnv, scope *plugin.Scope, mux *http.ServeMux) error
 		svc.SetFileHistory(fh)
 		capSvc.SetFileHistory(fh)
 	}
-	capPath, capHandler := harnessv1connect.NewHarnessCapabilityServiceHandler(capSvc, transport.DefaultHandlerOptions()...)
+	capPath, capHandler := harnessv1connect.NewHarnessCapabilityServiceHandler(capSvc, env.HandlerOptions()...)
 	mux.Handle(capPath, capHandler)
 	return nil
 }
