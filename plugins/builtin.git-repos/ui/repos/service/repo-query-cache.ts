@@ -28,6 +28,7 @@ export interface RepoQueryCacheDeps {
   nodeForRepo: (repoId: string) => string
   serverRepoIdForRepo?: (repoId: string) => string
   rpc: () => GitReposRpcClient
+  withRegistration?: <T>(repoId: string, read: () => Promise<T>) => Promise<T>
   emit: () => void
 }
 
@@ -61,6 +62,10 @@ export class GitRepoQueryCache {
 
   constructor(deps: RepoQueryCacheDeps) {
     this.deps = deps
+  }
+
+  private read<T>(repoId: string, read: () => Promise<T>): Promise<T> {
+    return this.deps.withRegistration ? this.deps.withRegistration(repoId, read) : read()
   }
 
   private wireRepoId(repoId: string): string {
@@ -98,15 +103,15 @@ export class GitRepoQueryCache {
     this.workingDiffErrors.clear()
     for (const key of activeWorkingKeys) {
       const sepIdx = key.indexOf("::")
-      if (sepIdx > 0) {
+      if (sepIdx > 0 && this.deps.isKnownRepo(key.slice(0, sepIdx))) {
         void this.fetchWorkingDiff(key.slice(0, sepIdx), key.slice(sepIdx + 2), true)
       }
     }
     for (const repoId of new Set([...this.statusCache.keys(), ...this.statusErrors.keys()])) {
-      void this.fetchStatus(repoId, true)
+      if (this.deps.isKnownRepo(repoId)) void this.fetchStatus(repoId, true)
     }
     for (const repoId of new Set([...this.branchesCache.keys(), ...this.branchesErrors.keys()])) {
-      void this.fetchBranches(repoId, true)
+      if (this.deps.isKnownRepo(repoId)) void this.fetchBranches(repoId, true)
     }
   }
 
@@ -119,13 +124,13 @@ export class GitRepoQueryCache {
     const serverRepoId = this.wireRepoId(repoId)
     const p = (async () => {
       try {
-        const res = await this.deps.rpc().getGitStatus(
+        const res = await this.read(repoId, () => this.deps.rpc().getGitStatus(
           create(GetGitStatusRequestSchema, {
             target: makeTarget(nodeId),
             repoId: serverRepoId,
           }),
           { headers: nodeHeaders(nodeId) }
-        )
+        ))
         this.statusErrors.delete(repoId)
         this.statusCache.set(repoId, res.exists ? mapStatus(res) : undefined)
         this.deps.emit()
@@ -150,14 +155,14 @@ export class GitRepoQueryCache {
     const serverRepoId = this.wireRepoId(repoId)
     const p = (async () => {
       try {
-        const res = await this.deps.rpc().listGitBranches(
+        const res = await this.read(repoId, () => this.deps.rpc().listGitBranches(
           create(ListGitBranchesRequestSchema, {
             target: makeTarget(nodeId),
             repoId: serverRepoId,
             page: create(PageRequestSchema, { limit: 500 }),
           }),
           { headers: nodeHeaders(nodeId) }
-        )
+        ))
         this.branchesErrors.delete(repoId)
         this.branchesCache.set(repoId, res.branches.map(mapBranch))
         this.deps.emit()
@@ -183,14 +188,14 @@ export class GitRepoQueryCache {
     const serverRepoId = this.wireRepoId(repoId)
     const p = (async () => {
       try {
-        const res = await this.deps.rpc().getGitCommit(
+        const res = await this.read(repoId, () => this.deps.rpc().getGitCommit(
           create(GetGitCommitRequestSchema, {
             target: makeTarget(nodeId),
             repoId: serverRepoId,
             hash,
           }),
           { headers: nodeHeaders(nodeId) }
-        )
+        ))
         this.detailErrors.delete(key)
         this.detailCache.set(
           key,
@@ -224,7 +229,7 @@ export class GitRepoQueryCache {
     const serverRepoId = this.wireRepoId(repoId)
     const p = (async () => {
       try {
-        const res = await this.deps.rpc().getGitCommitDiff(
+        const res = await this.read(repoId, () => this.deps.rpc().getGitCommitDiff(
           create(GetGitCommitDiffRequestSchema, {
             target: makeTarget(nodeId),
             repoId: serverRepoId,
@@ -232,7 +237,7 @@ export class GitRepoQueryCache {
             path,
           }),
           { headers: nodeHeaders(nodeId) }
-        )
+        ))
         this.commitDiffErrors.delete(key)
         this.commitDiffCache.set(key, res.exists && !res.binary && res.diff ? res.diff : undefined)
         this.deps.emit()
@@ -258,14 +263,14 @@ export class GitRepoQueryCache {
     const serverRepoId = this.wireRepoId(repoId)
     const p = (async () => {
       try {
-        const res = await this.deps.rpc().getGitWorkingDiff(
+        const res = await this.read(repoId, () => this.deps.rpc().getGitWorkingDiff(
           create(GetGitWorkingDiffRequestSchema, {
             target: makeTarget(nodeId),
             repoId: serverRepoId,
             path,
           }),
           { headers: nodeHeaders(nodeId) }
-        )
+        ))
         this.workingDiffErrors.delete(key)
         this.workingDiffCache.set(key, res.exists && !res.binary && res.diff ? res.diff : undefined)
         this.deps.emit()

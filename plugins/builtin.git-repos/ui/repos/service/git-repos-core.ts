@@ -1,3 +1,5 @@
+import { Code, ConnectError } from "@connectrpc/connect"
+
 import type { WorkspaceRoot } from "../../../../builtin.workspace-files/ui/modules/workspace-files/api"
 import { t } from "@vantaloom/plugin-sdk/shared/i18n"
 
@@ -56,6 +58,7 @@ export class GitReposCore implements GitReposService {
       nodeForRepo: (repoId) => this.resolveRepoTarget(repoId).nodeId,
       serverRepoIdForRepo: (repoId) => this.resolveRepoTarget(repoId).serverRepoId,
       rpc: () => this.deps.rpc(),
+      withRegistration: (repoId, read) => this.withRegistration(repoId, read),
       emit: () => this.emit(),
     })
 
@@ -65,6 +68,7 @@ export class GitReposCore implements GitReposService {
       nodeForRepo: (repoId) => this.resolveRepoTarget(repoId).nodeId,
       serverRepoIdForRepo: (repoId) => this.resolveRepoTarget(repoId).serverRepoId,
       rpc: () => this.deps.rpc(),
+      withRegistration: (repoId, read) => this.withRegistration(repoId, read),
       toastError: (msg) => this.deps.toastError(msg),
       emit: () => this.emit(),
     })
@@ -92,6 +96,7 @@ export class GitReposCore implements GitReposService {
   clearAllCaches(): void {
     this.scans.clear()
     this.scanFolderSig.clear()
+    this.inflightScans.clear()
     this.knownRepoIds.clear()
     this.repoMetaById.clear()
     this.queries.clear()
@@ -141,38 +146,78 @@ export class GitReposCore implements GitReposService {
     return `${convMachine}::${roots.map((r) => `${r.id}@${r.machine ?? convMachine}:${r.displayPath}`).join("|")}`
   }
 
-  fetchScan(conversationId: string, forceRescan: boolean): Promise<void> {
-    if (!forceRescan) {
-      const active = this.inflightScans.get(conversationId)
-      if (active) return active
+  private async withRegistration<T>(repoId: string, read: () => Promise<T>): Promise<T> {
+    const { nodeId, serverRepoId } = this.resolveRepoTarget(repoId)
+    const registration = [...this.scans].find(([, scan]) =>
+      scan.state === "ready" && scan.repos.some((repo) => repo.id === repoId)
+    )
+    const owner = registration?.[0]
+    const folderSig = owner === undefined ? undefined : this.scanFolderSig.get(owner)
+    try {
+      return await read()
+    } catch (error) {
+      if (!(error instanceof ConnectError) || error.code !== Code.NotFound ||
+          error.rawMessage !== "git-repos: repository not registered" || owner === undefined ||
+          !this.deps.isLiveConn() || this.scanFolderSig.get(owner) !== folderSig ||
+          this.folderSigOf(owner) !== folderSig) throw error
+
+      // The plugin can restart independently of the workbench connection.
+      // Register again through the current workspace scan, using the same machine and repo ID.
+      if (this.scans.get(owner) === registration?.[1]) {
+        await this.fetchScan(owner, true, false)
+      }
+      const scan = this.scans.get(owner)
+      const current = this.repoMetaById.get(repoId)
+      if (!this.deps.isLiveConn() || this.folderSigOf(owner) !== folderSig || scan?.state !== "ready" ||
+          !scan.repos.some((repo) => repo.id === repoId) ||
+          current?.nodeId !== nodeId || current.serverRepoId !== serverRepoId) throw error
+      return read()
     }
+  }
+
+  fetchScan(conversationId: string, forceRescan: boolean, prefetch = true): Promise<void> {
+    const folderSig = this.folderSigOf(conversationId)
+    const active = this.inflightScans.get(conversationId)
+    if (active && this.scanFolderSig.get(conversationId) === folderSig) return active
     const convMachine = this.deps.machineOfConversation(conversationId)
     const roots = this.deps.workspaceFiles.roots(conversationId)
-    this.scanFolderSig.set(conversationId, this.folderSigOf(conversationId))
+    this.scanFolderSig.set(conversationId, folderSig)
     this.lastWsGitSig = this.computeWorkspaceGitSig()
 
-    const p = (async () => {
-      const { scan, repoNodes } = await scanConversationGitNodes({
-        conversationId,
-        conversationMachine: convMachine,
-        roots,
-        forceRescan,
-        rpc: this.deps.rpc(),
-        normalizeNodeId: (id) => this.deps.normalizeNodeId(id),
-      })
+    const p = scanConversationGitNodes({
+      conversationId,
+      conversationMachine: convMachine,
+      roots,
+      forceRescan,
+      rpc: this.deps.rpc(),
+      normalizeNodeId: (id) => this.deps.normalizeNodeId(id),
+    }).then(({ scan, repoNodes }) => {
+      if (this.inflightScans.get(conversationId) !== p || this.folderSigOf(conversationId) !== folderSig) return
+      this.inflightScans.delete(conversationId)
+      this.scans.set(conversationId, scan)
+      const activeIds = new Set<string>()
+      for (const entry of this.scans.values()) {
+        if (entry.state === "ready") {
+          for (const repo of entry.repos) activeIds.add(repo.id)
+        }
+      }
+      for (const repoId of this.knownRepoIds) {
+        if (activeIds.has(repoId)) continue
+        this.knownRepoIds.delete(repoId)
+        this.repoMetaById.delete(repoId)
+      }
       for (const { repo, nodeId, serverRepoId } of repoNodes) {
         this.knownRepoIds.add(repo.id)
         this.repoMetaById.set(repo.id, { nodeId, serverRepoId })
       }
-      if (scan.state === "ready" && scan.repos[0]) {
+      if (prefetch && scan.state === "ready" && scan.repos[0]) {
         void this.queries.fetchStatus(scan.repos[0].id)
         void this.logStreamer.fetchLog(scan.repos[0].id)
         void this.queries.fetchBranches(scan.repos[0].id)
       }
-      this.scans.set(conversationId, scan)
       this.lastWsGitSig = this.computeWorkspaceGitSig()
       this.emit()
-    })().finally(() => {
+    }).finally(() => {
       if (this.inflightScans.get(conversationId) === p) this.inflightScans.delete(conversationId)
     })
 

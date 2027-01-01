@@ -23,6 +23,7 @@ export interface CommitLogStreamerDeps {
   nodeForRepo: (repoId: string) => string
   serverRepoIdForRepo?: (repoId: string) => string
   rpc: () => GitReposRpcClient
+  withRegistration?: <T>(repoId: string, read: () => Promise<T>) => Promise<T>
   toastError: (message: string) => void
   emit: () => void
 }
@@ -36,12 +37,16 @@ export class GitCommitLogStreamer {
   private readonly logCache = new Map<string, readonly GitCommit[]>()
   private readonly logProgressCache = new Map<string, GitLogProgress>()
   private readonly logErrors = new Map<string, string>()
-  private readonly logGen = new Map<string, number>()
+  private readonly logGen = new Map<string, symbol>()
   private readonly inflightLogs = new Map<string, Promise<void>>()
   private readonly deps: CommitLogStreamerDeps
 
   constructor(deps: CommitLogStreamerDeps) {
     this.deps = deps
+  }
+
+  private read<T>(repoId: string, read: () => Promise<T>): Promise<T> {
+    return this.deps.withRegistration ? this.deps.withRegistration(repoId, read) : read()
   }
 
   private wireRepoId(repoId: string): string {
@@ -55,6 +60,7 @@ export class GitCommitLogStreamer {
     this.logProgressCache.clear()
     this.logErrors.clear()
     this.logGen.clear()
+    this.inflightLogs.clear()
   }
 
   activeRepoIds(): string[] {
@@ -62,11 +68,12 @@ export class GitCommitLogStreamer {
   }
 
   fetchLog(repoId: string, force = false): Promise<void> {
+    if (!this.deps.isKnownRepo(repoId)) return Promise.resolve()
     if (!force) {
       const active = this.inflightLogs.get(repoId)
       if (active) return active
     }
-    const gen = (this.logGen.get(repoId) ?? 0) + 1
+    const gen = Symbol()
     this.logGen.set(repoId, gen)
     this.logErrors.delete(repoId)
 
@@ -86,14 +93,14 @@ export class GitCommitLogStreamer {
 
     const p = (async () => {
       try {
-        const first = await this.deps.rpc().listGitCommits(
+        const first = await this.read(repoId, () => this.deps.rpc().listGitCommits(
           create(ListGitCommitsRequestSchema, {
             target: makeTarget(nodeId),
             repoId: serverRepoId,
             page: create(PageRequestSchema, { limit: 300 }),
           }),
           { headers: nodeHeaders(nodeId) }
-        )
+        ))
         if (this.logGen.get(repoId) !== gen) return
 
         let accum: GitCommit[] = first.commits.map(mapCommit)
@@ -112,14 +119,14 @@ export class GitCommitLogStreamer {
 
         let cursor = first.pageMeta?.nextCursor ?? ""
         while (hasMore && cursor && this.logGen.get(repoId) === gen) {
-          const nextRes = await this.deps.rpc().listGitCommits(
+          const nextRes = await this.read(repoId, () => this.deps.rpc().listGitCommits(
             create(ListGitCommitsRequestSchema, {
               target: makeTarget(nodeId),
               repoId: serverRepoId,
               page: create(PageRequestSchema, { cursor, limit: 2500 }),
             }),
             { headers: nodeHeaders(nodeId) }
-          )
+          ))
           if (this.logGen.get(repoId) !== gen) return
           if (nextRes.commits.length === 0) break
           accum = [...accum, ...nextRes.commits.map(mapCommit)]

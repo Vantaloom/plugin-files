@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { create } from "@bufbuild/protobuf"
+import { Code, ConnectError } from "@connectrpc/connect"
 import {
   GetGitCommitDiffResponseSchema,
   GetGitStatusResponseSchema,
@@ -101,6 +102,118 @@ test("GitCommitLogStreamer: surfaces mid-pagination errors without faking total 
   assert.equal(progress.total, 5000)
   assert.match(progress.error ?? "", /stream timeout at page 2/)
   assert.equal(toasted.length, 1)
+})
+
+test("GitReposCore: re-registers the current workspace when the Git plugin restarts", async () => {
+  let registered = false
+  let containsRepo = true
+  let scans = 0
+  let reads = 0
+  const toasts: string[] = []
+  const rpc = {
+    async scanGitRepos(req: { target?: { nodeId?: string }; folders: Array<{ path: string }> }) {
+      assert.equal(req.target?.nodeId, "node-b")
+      assert.deepEqual(req.folders.map((folder) => folder.path), ["/srv/app"])
+      scans++
+      registered = containsRepo
+      return create(ScanGitReposResponseSchema, {
+        state: GitScanState.READY,
+        repos: containsRepo ? [create(GitRepoItemSchema, { id: "repo", path: "/srv/app" })] : [],
+      })
+    },
+    async listGitCommits(req: { target?: { nodeId?: string }; repoId: string }) {
+      assert.equal(req.target?.nodeId, "node-b")
+      assert.equal(req.repoId, "repo")
+      reads++
+      if (!registered) throw new ConnectError("git-repos: repository not registered", Code.NotFound)
+      return create(ListGitCommitsResponseSchema, {
+        commits: [create(GitCommitItemSchema, { hash: "commit" })],
+      })
+    },
+    async getGitStatus() {
+      if (!registered) throw new ConnectError("git-repos: repository not registered", Code.NotFound)
+      return create(GetGitStatusResponseSchema, { exists: true, head: "commit" })
+    },
+    async listGitBranches() {
+      return create(ListGitBranchesResponseSchema)
+    },
+  } as unknown as GitReposRpcClient
+  const core = new GitReposCore({
+    isLiveConn: () => true,
+    rpc: () => rpc,
+    workspaceFiles: {
+      roots: () => [{ id: "root", name: "app", displayPath: "/srv/app", machine: "node-b" }],
+      gitChanges: () => [],
+      allBoundRootsSignature: () => "",
+    },
+    normalizeNodeId: (id) => id || "local",
+    machineOfConversation: () => "local",
+    toastError: (msg) => toasts.push(msg),
+  })
+  const id = "node-b:repo"
+  await core.fetchScan("conversation", false, false)
+  await core.logStreamer.fetchLog(id)
+  assert.equal(reads, 1)
+  assert.equal(core.log(id)[0]?.hash, "commit")
+
+  registered = false
+  await Promise.all([core.logStreamer.fetchLog(id, true), core.queries.fetchStatus(id, true)])
+  assert.equal(scans, 2)
+  assert.equal(reads, 3)
+  assert.equal(core.log(id)[0]?.hash, "commit")
+  assert.equal(core.status(id)?.head, "commit")
+  assert.deepEqual(toasts, [])
+
+  // An absent repository cannot be restored and must stop receiving background reads.
+  registered = false
+  containsRepo = false
+  await core.logStreamer.fetchLog(id, true)
+  assert.equal(scans, 3)
+  assert.equal(reads, 4)
+  assert.equal(toasts.length, 1)
+  assert.equal(core.knownRepoIds.has(id), false)
+  await core.logStreamer.fetchLog(id, true)
+  assert.equal(reads, 4)
+})
+
+test("GitReposCore: other not-found errors and changed roots never trigger registration", async () => {
+  let path = "/workspace"
+  let scans = 0
+  let reads = 0
+  const rpc = {
+    async scanGitRepos() {
+      scans++
+      return create(ScanGitReposResponseSchema, {
+        state: GitScanState.READY,
+        repos: [create(GitRepoItemSchema, { id: "repo", path })],
+      })
+    },
+    async listGitCommits() {
+      reads++
+      if (reads === 1) throw new ConnectError("commit missing", Code.NotFound)
+      path = "/other"
+      throw new ConnectError("git-repos: repository not registered", Code.NotFound)
+    },
+  } as unknown as GitReposRpcClient
+  const core = new GitReposCore({
+    isLiveConn: () => true,
+    rpc: () => rpc,
+    workspaceFiles: {
+      roots: () => [{ id: "root", name: "app", displayPath: path, machine: "local" }],
+      gitChanges: () => [],
+      allBoundRootsSignature: () => "",
+    },
+    normalizeNodeId: (id) => id || "local",
+    machineOfConversation: () => "local",
+    toastError: () => {},
+  })
+  await core.fetchScan("conversation", false, false)
+  await core.logStreamer.fetchLog("repo")
+  assert.match(core.logProgress("repo").error ?? "", /commit missing/)
+  await core.logStreamer.fetchLog("repo", true)
+  assert.match(core.logProgress("repo").error ?? "", /repository not registered/)
+  assert.equal(scans, 1)
+  assert.equal(reads, 2)
 })
 
 test("GitRepoQueryCache: never poisons status/diff/detail caches on transient RPC failures", async () => {
