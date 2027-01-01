@@ -28,6 +28,7 @@ import {
   type SortKey,
   type TabState,
 } from "./path-utils"
+import { resolveTypedEntry, selectedTargets, selectionAction } from "./selection"
 
 export function usePickerSession(
   options: FilePickerOptions,
@@ -59,7 +60,8 @@ export function usePickerSession(
     (raw): Record<string, string[]> => raw && typeof raw === "object" ? raw as Record<string, string[]> : {})
   const prior = decodeStringList(directories[machine.id])
   const initial = initialTab(startsHere ? options.path! : homePath)
-  const tab = tabs[machine.id] ?? { ...initial, recent: [...new Set([...initial.recent, ...prior])] }
+  const savedTab = tabs[machine.id]
+  const tab = savedTab ?? { ...initial, recent: [...new Set([...initial.recent, ...prior])] }
 
   const update = React.useCallback(
     (patch: Partial<TabState> | ((current: TabState) => Partial<TabState>)) =>
@@ -161,22 +163,43 @@ export function usePickerSession(
   }, [listing, folderMode, filter, tab.query, sort])
 
   const selectedEntries = visible.filter((entry) => tab.selected.includes(entry.path))
-  const pickable = selectedEntries.filter((entry) => (folderMode ? entry.kind !== "file" : entry.kind === "file"))
-  const derivedPath = pickable.length
-    ? quotePaths(pickable.map((entry) => entry.path))
+  const targets = selectedTargets(selectedEntries, folderMode)
+  const derivedPath = targets.length
+    ? quotePaths(targets.map((entry) => entry.path))
     : folderMode
       ? tab.path
       : ""
   const pathText = tab.typed ?? derivedPath
   const currentName = baseNameOf(separator, tab.path, root.label)
 
-  const navigate = (path: string, how: "push" | "back" | "forward" = "push") => {
+  const pending = React.useRef<AbortController | null>(null)
+  React.useLayoutEffect(() => () => pending.current?.abort(), [
+    machine.id, tab.path, savedTab?.selected, tab.typed, tab.query, filterIndex,
+  ])
+  const beginAction = () => {
+    pending.current?.abort()
+    pending.current = new AbortController()
+    return pending.current.signal
+  }
+  const loadDirectory = (path: string) => files.loadDirectory(ref, path)
+  const reportReadError = (signal: AbortSignal, err: unknown) => {
+    if (!signal.aborted) toast.error(_t("error.readFailed", { message: err instanceof Error ? err.message : String(err) }))
+  }
+  const navigate = async (path: string, how: "push" | "back" | "forward" = "push") => {
+    const signal = beginAction()
     if (path === tab.path) {
       update({ editingAddress: false })
       return
     }
-    if (!files.list(ref, path)) {
-      toast.error(_t("error.notFound", { path }))
+    try {
+      const entries = await loadDirectory(path)
+      if (signal.aborted) return
+      if (entries === undefined) {
+        toast.error(_t("error.notFound", { path }))
+        return
+      }
+    } catch (err) {
+      reportReadError(signal, err)
       return
     }
     setDirectories(old => ({ ...old, [machine.id]: [path, ...decodeStringList(old[machine.id]).filter(p => p !== path)].slice(0, 10) }))
@@ -206,54 +229,52 @@ export function usePickerSession(
     if (up !== null) navigate(up)
   }
 
-  const lookup = (path: string): FsEntry | undefined => {
-    if (files.list(ref, path)) {
-      return { name: baseNameOf(separator, path, root.label), path, kind: "folder", type: _t("type.folder") }
-    }
-    const parent = parentPath(separator, path)
-    return files.list(ref, parent ?? root.path)?.find((entry) => entry.path === path)
-  }
-
-  const finish = (paths: string[]) =>
+  const finish = (paths: string[]) => {
+    pending.current?.abort()
     onDone({ machine: machine.isSelf ? "local" : machine.id, machineName: machine.name, paths })
+  }
 
   const openEntry = (entry: FsEntry) => {
     if (entry.kind === "file") finish([entry.path])
     else navigate(entry.path)
   }
 
-  const confirm = () => {
+  const applySelection = (entries: Pick<FsEntry, "path" | "kind">[]) => {
+    const action = selectionAction(entries, folderMode)
+    switch (action?.kind) {
+      case "finish": finish(action.paths); break
+      case "navigate": void navigate(action.path); break
+      case "need-folder": toast.error(_t("error.needFolder")); break
+      case "need-file": toast.error(_t("error.needFile")); break
+    }
+  }
+  const confirm = async () => {
+    const signal = beginAction()
+    if (tab.typed === null && targets.length) {
+      applySelection(targets)
+      return
+    }
     const typed = pathsOf(pathText)
     if (typed.length === 0) return
-    const targets = typed.map((text) =>
-      isAbsolute(separator, text) ? normalizePath(separator, text) : joinPath(separator, tab.path, text)
+    const paths = typed.map((text) =>
+      normalizePath(separator, isAbsolute(separator, text) ? text : joinPath(separator, tab.path, text))
     )
-    const found = targets.map((path) => lookup(path))
-    const missing = typed.find((_, index) => !found[index])
-    if (missing) {
-      toast.error(_t("error.notFound", { path: missing }))
-      return
-    }
-    const entries = found as FsEntry[]
-    if (folderMode) {
-      if (entries.some((entry) => entry.kind === "file")) {
-        toast.error(_t("error.needFolder"))
+    try {
+      const found = await Promise.all(paths.map((path) =>
+        resolveTypedEntry(path, parentPath(separator, path), separator === "\\", loadDirectory)
+      ))
+      if (signal.aborted) return
+      const entries = found.filter((entry) => entry !== undefined)
+      if (entries.length !== paths.length) {
+        toast.error(_t("error.notFound", { path: typed[found.indexOf(undefined)]! }))
         return
       }
-      finish(entries.map((entry) => entry.path))
-      return
+      applySelection(entries)
+    } catch (err) {
+      reportReadError(signal, err)
     }
-    if (entries.length === 1 && entries[0]!.kind !== "file") {
-      navigate(entries[0]!.path)
-      return
-    }
-    if (entries.some((entry) => entry.kind !== "file")) {
-      toast.error(_t("error.needFile"))
-      return
-    }
-    finish(entries.map((entry) => entry.path))
   }
-  const canConfirm = pathsOf(pathText).length > 0
+  const canConfirm = (tab.typed === null && targets.length > 0) || pathsOf(pathText).length > 0
 
   const select = (entry: FsEntry, event: React.MouseEvent | null) => {
     const paths = visible.map((item) => item.path)

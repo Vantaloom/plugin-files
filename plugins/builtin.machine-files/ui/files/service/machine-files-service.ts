@@ -44,6 +44,8 @@ interface NodeMetaCache {
   places: readonly FsPlace[]
 }
 
+type DirectoryRead = { entries?: readonly FsEntry[]; error?: string }
+
 function isWindowsMachine(machine: MachineRef): boolean {
   const os = (machine.os ?? "").toLowerCase()
   if (os) return os.startsWith("windows")
@@ -97,7 +99,7 @@ export class MachineFilesServiceImpl extends Service implements MachineFilesServ
   private readonly dirCache = new Map<string, readonly FsEntry[]>()
   private readonly missingDirs = new Set<string>()
   private readonly dirErrors = new Map<string, string>()
-  private readonly inflightDirs = new Map<string, Promise<void>>()
+  private readonly inflightDirs = new Map<string, Promise<DirectoryRead>>()
   private readonly mutations: MachineFsMutations
   private syncedKey: string | null = null
 
@@ -110,7 +112,9 @@ export class MachineFilesServiceImpl extends Service implements MachineFilesServ
       separator: (machine) => this.separator(machine),
       cacheKey: (nodeId, dirPath, machine) => this.cacheKey(nodeId, dirPath, machine),
       dirCache: this.dirCache,
-      fetchDirectory: (nodeId, dirPath, options) => this.fetchDirectory(nodeId, dirPath, options),
+      fetchDirectory: async (nodeId, dirPath, options) => {
+        await this.fetchDirectory(nodeId, dirPath, options)
+      },
       toastError: (msg) => {
         toast.error(msg)
       },
@@ -244,7 +248,7 @@ export class MachineFilesServiceImpl extends Service implements MachineFilesServ
     nodeId: string,
     dirPath: string,
     options: { force?: boolean; silent?: boolean; machine?: MachineRef } = {}
-  ): Promise<void> {
+  ): Promise<DirectoryRead> {
     const cleanNode = nodeId || "local"
     const key = this.cacheKey(cleanNode, dirPath, options.machine)
     if (!options.force) {
@@ -262,14 +266,16 @@ export class MachineFilesServiceImpl extends Service implements MachineFilesServ
           { headers: nodeHeaders(cleanNode) }
         )
         this.dirErrors.delete(key)
-        if (!res.exists) {
+        const entries = res.exists ? res.entries.map(mapProtoEntry) : undefined
+        if (entries === undefined) {
           this.dirCache.delete(key)
           this.missingDirs.add(key)
         } else {
           this.missingDirs.delete(key)
-          this.dirCache.set(key, res.entries.map(mapProtoEntry))
+          this.dirCache.set(key, entries)
         }
         this.emit()
+        return { entries }
       } catch (err) {
         // Never cache PENDING_DIR on failure; surface explicit error so retries work
         const msg = err instanceof Error ? err.message : String(err)
@@ -278,6 +284,7 @@ export class MachineFilesServiceImpl extends Service implements MachineFilesServ
           toast.error(t(NS, "error.listDir", { path: dirPath || "/", message: msg }))
         }
         this.emit()
+        return { error: msg }
       }
     })().finally(() => {
       if (this.inflightDirs.get(key) === p) {
@@ -412,6 +419,16 @@ export class MachineFilesServiceImpl extends Service implements MachineFilesServ
       void this.fetchDirectory(nodeId, path, { machine })
     }
     return PENDING_DIR
+  }
+
+  loadDirectory = async (machine: MachineRef, path: string): Promise<readonly FsEntry[] | undefined> => {
+    if (!this.isLiveV3()) throw new Error(t(NS, "error.disconnected"))
+    const nodeId = machine.id || "local"
+    const cached = this.dirCache.get(this.cacheKey(nodeId, path, machine))
+    if (cached !== undefined) return cached
+    const result = await this.fetchDirectory(nodeId, path, { machine, silent: true })
+    if (result.error !== undefined) throw new Error(result.error)
+    return result.entries
   }
 
   isDirLoading = (machine: MachineRef, path: string): boolean => {

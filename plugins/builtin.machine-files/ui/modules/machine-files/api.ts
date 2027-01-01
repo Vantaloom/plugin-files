@@ -72,8 +72,10 @@ export interface MachineFilesService {
   /** 最顶上一级（Windows 是「此电脑」，路径 ""，列出各个磁盘；其余是 /）。 */
   root(machine: MachineRef): { path: string; label: string }
   places(machine: MachineRef): readonly FsPlace[]
-  /** 列一个目录；不存在给 undefined。目录没变时每次给同一个数组。 */
+  /** 供界面订阅的列表快照，读取中也可能是空数组。不用于判断路径类型。 */
   list(machine: MachineRef, path: string): readonly FsEntry[] | undefined
+  /** 等待目录读取完成；路径不是目录或不存在时返回 undefined，读取失败时抛出错误。 */
+  loadDirectory(machine: MachineRef, path: string): Promise<readonly FsEntry[] | undefined>
   /** 指定目录是否正在异步读取中。 */
   isDirLoading?(machine: MachineRef, path: string): boolean
   /** 指定目录最近一次读取失败的错误信息（无错误时为 undefined）。 */
