@@ -1,11 +1,25 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { Code, ConnectError } from "@connectrpc/connect"
+import { readDirectory } from "./directory-read"
 
 import type { FsEntry } from "../../modules/machine-files/api"
 import {
   MachineFsMutations,
   type MachineFilesRpcClient,
 } from "./machine-fs-mutations"
+
+test("stale picker locations treat files like missing directories but keep real read errors", async () => {
+  const file = new ConnectError("The directory name is invalid.", Code.FailedPrecondition)
+  assert.equal(await readDirectory(Promise.reject(file)), undefined)
+  assert.equal(await readDirectory(Promise.resolve({ exists: false })), undefined)
+  const empty = { exists: true, entries: [] }
+  assert.equal(await readDirectory(Promise.resolve(empty)), empty)
+  for (const code of [Code.PermissionDenied, Code.DeadlineExceeded, Code.Unavailable, Code.Internal]) {
+    const error = new ConnectError("The directory name is invalid.", code)
+    await assert.rejects(readDirectory(Promise.reject(error)), (caught) => caught === error)
+  }
+})
 
 test("MachineFsMutations: sends deduplicated folder name to remote node with X-Vantaloom-Node-Id and rolls back on failure", async () => {
   const sentRequests: Array<{ dirPath: string; name: string; headers?: Record<string, string> }> = []

@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf"
+import { readDirectory } from "./directory-read"
 import {
   FsEntryKind,
   GetMachineMetaRequestSchema,
@@ -258,15 +259,15 @@ export class MachineFilesServiceImpl extends Service implements MachineFilesServ
 
     const p = (async () => {
       try {
-        const res = await this.rpc().listDirectory(
+        const res = await readDirectory(this.rpc().listDirectory(
           create(ListDirectoryRequestSchema, {
             target: makeTarget(cleanNode),
             path: dirPath,
           }),
           { headers: nodeHeaders(cleanNode) }
-        )
+        ))
         this.dirErrors.delete(key)
-        const entries = res.exists ? res.entries.map(mapProtoEntry) : undefined
+        const entries = res?.entries.map(mapProtoEntry)
         if (entries === undefined) {
           this.dirCache.delete(key)
           this.missingDirs.add(key)

@@ -108,6 +108,23 @@ export function usePickerSession(
   const places = files.places(ref)
   const up = parentPath(separator, tab.path)
 
+  const forgetDirectory = React.useCallback((path: string, nextPath?: string) => {
+    setDirectories((old) => {
+      const recent = decodeStringList(old[machine.id])
+      return recent.includes(path)
+        ? { ...old, [machine.id]: recent.filter((item) => item !== path) }
+        : old
+    })
+    update((current) => ({
+      recent: current.recent.filter((item) => item !== path),
+      back: current.back.filter((item) => item !== path),
+      forward: current.forward.filter((item) => item !== path),
+      ...(nextPath === undefined ? {} : {
+        path: nextPath, selected: [], anchor: null, typed: null, renaming: null,
+      }),
+    }))
+  }, [machine.id, setDirectories, update])
+
   const refreshCurrent = React.useCallback(() => {
     files.refresh(ref, tab.path)
     update((current) => ({
@@ -142,10 +159,10 @@ export function usePickerSession(
       return
     }
     const fallback = up ?? files.home(ref)
-    if (fallback && fallback !== tab.path) {
-      update({ path: fallback, selected: [], anchor: null, typed: null, renaming: null })
+    if (fallback !== tab.path) {
+      forgetDirectory(tab.path, fallback)
     }
-  }, [files, listing, ref, tab.path, tab.selected, up, update])
+  }, [files, listing, ref, tab.path, tab.selected, up, update, forgetDirectory])
 
   const visible = React.useMemo(() => {
     const query = tab.query.trim().toLowerCase()
@@ -195,6 +212,7 @@ export function usePickerSession(
       const entries = await loadDirectory(path)
       if (signal.aborted) return
       if (entries === undefined) {
+        forgetDirectory(path)
         toast.error(_t("error.notFound", { path }))
         return
       }
