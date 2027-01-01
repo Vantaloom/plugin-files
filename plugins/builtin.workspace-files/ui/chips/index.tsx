@@ -5,6 +5,7 @@ import { MonitorIcon } from "lucide-react"
 import * as React from "react"
 
 import { type Context, useWorkbench } from "@vantaloom/workbench-kernel"
+import { toast } from "@vantaloom/ui/components/sonner"
 
 import { type ComposerSlotContext, CONVERSATION_SLOTS } from "@vantaloom/plugin-sdk/plugins/conversation/extension-points"
 import { useConversations } from "@vantaloom/plugin-sdk/plugins/conversation-data/api"
@@ -57,9 +58,14 @@ function ContextChipsSlot({ conversation }: ComposerSlotContext) {
 
   const handleFoldersChange = React.useCallback(
     (nextFolders: string[]) => {
-      conversations.update(conversation.id, foldersPatch(conversation, nextFolders, norm))
+      const patch = foldersPatch(conversation, nextFolders, norm, ctx.backend?.getConnectionSnapshot?.().canonicalNodeId)
+      if (!patch) {
+        toast.error(msg("folder.missingIdentity"))
+        return
+      }
+      conversations.update(conversation.id, patch)
     },
-    [conversation, conversations, norm]
+    [conversation, conversations, norm, ctx.backend]
   )
 
   return (

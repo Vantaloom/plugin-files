@@ -26,6 +26,7 @@ export const MESSAGES = {
     "folder.remove": "移除文件夹",
     "folder.removeNamed": "移除 {path}",
     "folder.add": "添加文件夹",
+    "folder.missingIdentity": "无法确认本机节点，未保存到远端会话。请重新连接后再试。",
   },
   en: {
     "chip.rootDir": "Root",
@@ -52,5 +53,6 @@ export const MESSAGES = {
     "folder.remove": "Remove folder",
     "folder.removeNamed": "Remove {path}",
     "folder.add": "Add folder",
+    "folder.missingIdentity": "Could not identify the local node. Reconnect and try saving to the remote session again.",
   },
 } as const

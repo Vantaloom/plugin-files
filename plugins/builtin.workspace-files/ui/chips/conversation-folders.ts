@@ -19,12 +19,17 @@ export function conversationFolders(conversation: FolderFields, norm: NormalizeN
   ]
 }
 
-function savedRoot(uri: string, norm: NormalizeNodeId): string {
+function savedRoot(uri: string, norm: NormalizeNodeId, owner: string, localNodeId?: string): string | null {
   const match = /^(?:machine|vantaloom):\/\/([^/]+)\/(.+)$/i.exec(uri.trim())
   if (!match) return uri.trim()
   const host = norm(match[1])
   const path = match[2]!
-  if (host !== "local") return `machine://${host}/${path.replace(/\\/g, "/")}`
+  // 选择器以操作端为本机，工作区记录以会话宿主为本机。
+  if (host !== owner) {
+    const target = host === "local" ? localNodeId?.trim() : host
+    if (!target || target === "local" || target === owner) return null
+    return `machine://${target}/${path.replace(/\\/g, "/")}`
+  }
   if (/^[A-Za-z]:/.test(path)) return path.replace(/\//g, "\\")
   return path.startsWith("/") ? path : `/${path}`
 }
@@ -33,16 +38,21 @@ function savedRoot(uri: string, norm: NormalizeNodeId): string {
 export function foldersPatch(
   conversation: FolderFields,
   folders: readonly string[],
-  norm: NormalizeNodeId
-): Pick<ConversationRecord, "workspaceRoots" | "remoteWorkspaces"> {
+  norm: NormalizeNodeId,
+  localNodeId?: string
+): Pick<ConversationRecord, "workspaceRoots" | "remoteWorkspaces"> | null {
   const mounts = (conversation.remoteWorkspaces ?? []).map((mount) => ({
     mount,
     uri: folderUri(norm(mount.nodeId), mount.path),
   }))
-  const workspaceRoots = folders
-    .filter((folder) => !mounts.some(({ uri }) => uri === folder))
-    .map((folder) => savedRoot(folder, norm))
-    .filter((path) => path.length > 0)
+  const owner = norm(conversation.machine)
+  const workspaceRoots: string[] = []
+  for (const folder of folders) {
+    if (mounts.some(({ uri }) => uri === folder)) continue
+    const root = savedRoot(folder, norm, owner, localNodeId)
+    if (root === null) return null
+    if (root) workspaceRoots.push(root)
+  }
   if (mounts.length === 0) return { workspaceRoots }
   return {
     workspaceRoots,

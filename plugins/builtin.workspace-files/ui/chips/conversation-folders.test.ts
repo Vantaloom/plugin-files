@@ -41,8 +41,20 @@ test("会话在别的机器上时，文件夹记在那台机器名下", () => {
   const conversation = { machine: "node-lab", workspaceRoots: ["/srv/app"] }
   const folders = conversationFolders(conversation, norm)
   assert.deepEqual(folders, ["machine://node-lab//srv/app"])
-  assert.deepEqual(foldersPatch(conversation, [...folders, "machine://node-lab//srv/new"], norm).workspaceRoots, [
-    "machine://node-lab//srv/app",
-    "machine://node-lab//srv/new",
+  assert.deepEqual(foldersPatch(conversation, [...folders, "machine://node-lab//srv/new"], norm)?.workspaceRoots, [
+    "/srv/app",
+    "/srv/new",
   ])
+})
+
+test("从控制端保存时，同一路径按会话宿主、控制端和第三台机器分别处理", () => {
+  const machine = "1".repeat(32)
+  const folders = [`machine://${machine}//srv/app`, "machine://local//srv/app", "machine://node-third//srv/app"]
+  assert.equal(foldersPatch({ machine }, folders, norm), null)
+  assert.deepEqual(foldersPatch({ machine }, folders, norm, "node-self"), {
+    workspaceRoots: ["/srv/app", "machine://node-self//srv/app", "machine://node-third//srv/app"],
+  })
+  assert.deepEqual(foldersPatch({ machine }, [`machine://${machine}/D:/work`], norm), {
+    workspaceRoots: ["D:\\work"],
+  })
 })
